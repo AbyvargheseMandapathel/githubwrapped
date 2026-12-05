@@ -7,6 +7,7 @@ import { fmt } from '@/utils/format';
 import { ACCENTS, CARDS, HEATS, STYLES, avatar } from '@/components/story/cards';
 import { getStats } from '@/utils/api';
 import { hashtag } from '@/lib/site';
+import { recordStoryVideo, videoSupport } from '@/components/story/storyVideo';
 
 /* ---------- Compare (vs last year / vs a friend) ---------- */
 
@@ -166,6 +167,8 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
   useEffect(() => setPortal(document.getElementById('story')), []);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [video, setVideo] = useState(null); // recording progress 0..1, or null
+  const videoStop = useRef(null);
   const [compare, setCompare] = useState(null); // { mode, b }
   const [askFriend, setAskFriend] = useState(false);
   const [friend, setFriend] = useState('');
@@ -191,6 +194,8 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   };
 
+  const [canVideo, setCanVideo] = useState(false);
+  useEffect(() => setCanVideo(!!videoSupport()), []);
   const flash = (t) => { setNote(t); setTimeout(() => setNote(''), 2500); };
   // Shares point at the indexable profile page, so every share is also a link Google can follow.
   const shareUrl = () => `${location.origin}/u/${s.user.login}${s.year === new Date().getFullYear() ? '' : `?y=${s.year}`}`;
@@ -294,6 +299,25 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     } finally { setBusy(false); }
   }
 
+  // The whole story as a 9:16 video with music, ending on the chosen card. Records in real time (~40s).
+  async function saveVideo() {
+    if (video !== null) { videoStop.current?.abort(); return; } // second tap cancels
+    const ctrl = new AbortController();
+    videoStop.current = ctrl;
+    setVideo(0);
+    try {
+      const cardSrc = await render().catch(() => null);
+      const { blob, ext } = await recordStoryVideo({ s: sr, cardSrc, accent, signal: ctrl.signal, onProgress: (v) => setVideo(v) });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `git-wrapped-${s.user.login}-${s.year}.${ext}` });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      flash('Video saved. Post it as a Reel, Story or Short.');
+      window.minilytics?.('goal', 'download_video', { ext });
+    } catch (e) {
+      if (e?.name !== 'AbortError') flash(e?.message || 'Could not record the video. Try again.');
+    } finally { setVideo(null); videoStop.current = null; }
+  }
+
   // Native share with the card image; used by the sheet's "More" button on phones.
   async function nativeShare() {
     setBusy(true);
@@ -365,6 +389,11 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
         <button className="st-share" onClick={() => setSheet(true)} disabled={busy}>Share</button>
         <button className="st-save" onClick={shareStory} disabled={busy}>Story</button>
         <button className="st-save" onClick={save} disabled={busy}>Save image</button>
+        {canVideo && (
+          <button className="st-save" onClick={saveVideo} disabled={busy}>
+            {video === null ? '▶ Video' : `Recording ${Math.round(video * 100)}% · Stop`}
+          </button>
+        )}
       </div>
       <p className="st-note" role="status">{note}</p>
 

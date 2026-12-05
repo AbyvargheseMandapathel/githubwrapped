@@ -5,7 +5,7 @@ import { Count, Grow } from '@/components/ui/Count';
 import { fmt } from '@/utils/format';
 import ShareStudio from '@/components/story/ShareStudio';
 import { useStorySponsors } from '@/hooks/useStorySponsors';
-import { createStoryMusic } from '@/components/story/storyMusic';
+import { BEATS, TRACKS, createStoryMusic, saveBeat, savedBeat } from '@/components/story/storyMusic';
 import { computeScore, SCORE_PARTS } from '@/lib/score';
 
 // Each slide has its own colour. The chrome (bars, avatar, close) follows `dark`.
@@ -262,6 +262,7 @@ export default function Story({ stats, onClose }) {
   const press = useRef(null); // { x, y, t } of the current pointer press
   const music = useRef(null);
   const [muted, setMuted] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem('story-muted') === '1');
+  const [beat, setBeat] = useState(savedBeat);
   const go = useCallback((i) => setCur(Math.max(0, Math.min(i, last))), [last]);
 
   // Keyboard, scroll lock, focus, pause while the tab is hidden
@@ -284,10 +285,18 @@ export default function Story({ stats, onClose }) {
   }, [last, onClose]);
 
   // Original synthesized background track (no copyright). Opening the story is a tap, so browsers allow sound.
+  // Switching beats starts the new one straight away (unless muted).
   useEffect(() => {
-    music.current = createStoryMusic();
-    return () => { music.current?.close(); music.current = null; };
-  }, []);
+    const m = createStoryMusic(beat);
+    music.current = m;
+    if (m && !muted && !document.hidden) m.play();
+    return () => { m?.close(); if (music.current === m) music.current = null; };
+  }, [beat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nextBeat = () => {
+    const b = BEATS[(BEATS.indexOf(beat) + 1) % BEATS.length];
+    saveBeat(b); setBeat(b);
+    if (muted) setMuted(false);
+  };
   useEffect(() => {
     const sync = () => {
       const m = music.current;
@@ -337,6 +346,9 @@ export default function Story({ stats, onClose }) {
             </button>
             <button className="sy-pause" onClick={() => { if (muted) music.current?.play(); setMuted((v) => !v); }} aria-label={muted ? 'Turn music on' : 'Mute music'}>
               {muted ? '🔇' : '🔊'}
+            </button>
+            <button className="sy-pause sy-beat" onClick={nextBeat} aria-label={`Beat: ${TRACKS[beat].name}. Tap for the next one`} title="Change the beat">
+              🎵 {TRACKS[beat].name}
             </button>
             <button ref={closeRef} className="sy-x" onClick={onClose} aria-label="Close story">×</button>
           </div>

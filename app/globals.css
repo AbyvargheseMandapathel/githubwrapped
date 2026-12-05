@@ -853,6 +853,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .sy-top button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; display: grid; place-items: center; }
 .sy-top button:hover { border-color: var(--fg); }
 .sy-pause { font-size: 11px; letter-spacing: -1px; }
+.sy-top .sy-beat { width: auto; padding: 0 12px; border-radius: 999px; font: 700 12px var(--mono, monospace); letter-spacing: 0; white-space: nowrap; }
 .sy-x { font-size: 22px; line-height: 1; }
 .sy-tap { position: absolute; inset: 74px 0 0; z-index: 4; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .sy-grain { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .5;
