@@ -169,6 +169,13 @@ function slides(s) {
           <div className={`sy-tile ${c}`} key={label}><b><Count to={n} /></b><span>{label}</span></div>
         ))}
       </div>
+      {s.linesAdded > 0 && (
+        <div className="sy-chips in">
+          <span>+<Count to={s.linesAdded} /> lines added</span>
+          <span>−{fmt(s.linesDeleted)} removed</span>
+          <span>across {s.prSampled === 100 ? '100+' : fmt(s.prSampled)} pull requests</span>
+        </div>
+      )}
     </>],
     ['ink', <>
       <Eyebrow n={3}>The grid</Eyebrow>
@@ -257,6 +264,7 @@ export default function Story({ stats, onClose }) {
   const last = all.length - 1;
   const [cur, setCur] = useState(0);
   const [paused, setPaused] = useState(false);
+  const onShare = cur === last; // the story is over: the share screen is quiet
   const sponsors = useStorySponsors();
   const closeRef = useRef(null);
   const press = useRef(null); // { x, y, t } of the current pointer press
@@ -289,7 +297,7 @@ export default function Story({ stats, onClose }) {
   useEffect(() => {
     const m = createStoryMusic(beat);
     music.current = m;
-    if (m && !muted && !document.hidden) m.play();
+    if (m && !muted && !document.hidden && !onShare) m.play();
     return () => { m?.close(); if (music.current === m) music.current = null; };
   }, [beat]); // eslint-disable-line react-hooks/exhaustive-deps
   const nextBeat = () => {
@@ -300,13 +308,13 @@ export default function Story({ stats, onClose }) {
   useEffect(() => {
     const sync = () => {
       const m = music.current;
-      if (m) (muted || document.hidden ? m.pause() : m.play());
+      if (m) (muted || document.hidden || onShare ? m.pause() : m.play());
     };
     sync();
     try { localStorage.setItem('story-muted', muted ? '1' : '0'); } catch {}
     document.addEventListener('visibilitychange', sync);
     return () => document.removeEventListener('visibilitychange', sync);
-  }, [muted]);
+  }, [muted, onShare]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Press and hold pauses; a quick tap moves (left third back, rest forward); a swipe moves too.
   // iOS Safari only unlocks audio inside a tap handler, so (re)start it on the first press too.

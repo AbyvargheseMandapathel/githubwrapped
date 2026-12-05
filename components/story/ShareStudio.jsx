@@ -54,7 +54,7 @@ function Compare({ a, b, mode, onClose }) {
 /* ---------- Share sheet ---------- */
 
 const enc = encodeURIComponent;
-function ShareSheet({ s, url, onClose, onMore, onStory, flash }) {
+function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   const [origin, setOrigin] = useState('');
   useEffect(() => setOrigin(location.origin), []);
   const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} Get yours:`;
@@ -129,6 +129,8 @@ function ShareSheet({ s, url, onClose, onMore, onStory, flash }) {
           {onStory && <button type="button" className="vs-btn main" onClick={onStory}>Instagram Story</button>}
           <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}>Share image</button>
           <button type="button" className="vs-btn" onClick={download}>Download PNG</button>
+          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(true); }}>▶ Video with music</button>}
+          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(false); }}>▶ Video, no music</button>}
           <button type="button" className="vs-btn" onClick={() => copy(url, 'Link copied')}>Copy link</button>
         </div>
 
@@ -300,15 +302,15 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
   }
 
   // The whole story as a 9:16 video with music, ending on the chosen card. Records in real time (~40s).
-  async function saveVideo() {
+  async function saveVideo(withMusic = true) {
     if (video !== null) { videoStop.current?.abort(); return; } // second tap cancels
     const ctrl = new AbortController();
     videoStop.current = ctrl;
     setVideo(0);
     try {
       const cardSrc = await render().catch(() => null);
-      const { blob, ext } = await recordStoryVideo({ s: sr, cardSrc, accent, signal: ctrl.signal, onProgress: (v) => setVideo(v) });
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `git-wrapped-${s.user.login}-${s.year}.${ext}` });
+      const { blob, ext } = await recordStoryVideo({ s: sr, cardSrc, accent, withMusic, signal: ctrl.signal, onProgress: (v) => setVideo(v) });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `git-wrapped-${s.user.login}-${s.year}${withMusic ? '' : '-no-music'}.${ext}` });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       flash('Video saved. Post it as a Reel, Story or Short.');
@@ -390,7 +392,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
         <button className="st-save" onClick={shareStory} disabled={busy}>Story</button>
         <button className="st-save" onClick={save} disabled={busy}>Save image</button>
         {canVideo && (
-          <button className="st-save" onClick={saveVideo} disabled={busy}>
+          <button className="st-save" onClick={() => saveVideo(true)} disabled={busy}>
             {video === null ? '▶ Video' : `Recording ${Math.round(video * 100)}% · Stop`}
           </button>
         )}
@@ -404,7 +406,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
         <a href="/leaderboard">🏆 {rank ? `#${rank} on the leaderboard` : 'Leaderboard'}</a>
       </div>
 
-      {sheet && <ShareSheet s={sr} url={shareUrl()} onClose={() => setSheet(false)} onMore={nativeShare} onStory={shareStory} flash={flash} />}
+      {sheet && <ShareSheet s={sr} url={shareUrl()} onClose={() => setSheet(false)} onMore={nativeShare} onStory={shareStory} onVideo={canVideo ? saveVideo : undefined} flash={flash} />}
 
       {portal && createPortal(
         <div className="st-arrows">

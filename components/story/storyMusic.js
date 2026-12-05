@@ -83,7 +83,8 @@ export function savedBeat() {
 export function saveBeat(name) { try { localStorage.setItem(BEAT_KEY, name); } catch { /* private mode */ } }
 export const BEATS = Object.keys(TRACKS);
 
-export function createStoryMusic(trackName = 'lofi', ctxIn) {
+// `silent`: don't play through the speakers (used when the music only goes into a recording).
+export function createStoryMusic(trackName = 'lofi', ctxIn, { silent = false } = {}) {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
   if (!ctxIn && !AC) return null;
   const track = TRACKS[trackName] || TRACKS.lofi;
@@ -95,7 +96,8 @@ export function createStoryMusic(trackName = 'lofi', ctxIn) {
   lp.type = 'lowpass'; lp.frequency.value = 2400;
   // `pump` sits between the synths and the master, so `duck` can make them breathe with the kick.
   const pump = ctx.createGain();
-  lp.connect(pump); pump.connect(master); master.connect(ctx.destination);
+  lp.connect(pump); pump.connect(master);
+  if (!silent) master.connect(ctx.destination);
 
   // short noise buffer for hats, snares and claps
   const noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);

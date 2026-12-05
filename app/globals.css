@@ -2062,6 +2062,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--ln2) var(--s0); }
 .fx-tag { max-width: 32ch; margin-top: 16px; color: var(--tx3); line-height: 1.6; font-size: 15px; }
 .fx-star { display: inline-flex; margin-top: 20px; padding: 10px 16px; border: 1px solid var(--ln2); border-radius: 999px; color: var(--tx); font: 700 14px var(--hero); text-decoration: none; transition: border-color .2s, color .2s; }
 .fx-star:hover { border-color: var(--lime); color: var(--lime-ink); }
+.fx-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fx-btns .fx-star { margin-top: 0; }
+.fx-req { background: var(--lime); border-color: var(--lime); color: #06210F; }
+.fx-req:hover { background: transparent; }
 .fx-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start; }
 .fx-col { display: flex; flex-direction: column; gap: 12px; }
 .fx-col h3 { font: 600 12px var(--mono); color: var(--tx4); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }

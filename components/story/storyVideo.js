@@ -87,6 +87,12 @@ function scenes(s) {
         g.font = `600 40px ${FONT}`; g.fillText(label, x + 36, y + 320);
       });
       g.globalAlpha = p;
+      if (s.linesAdded > 0) {
+        g.fillStyle = pal.fg; g.font = `900 84px ${HERO}`;
+        g.fillText(`+${fmt(s.linesAdded * easeOut(k * 1.4))} lines`, 80, 1560);
+        g.fillStyle = pal.dim; g.font = `600 38px ${FONT}`;
+        g.fillText(`added in ${s.prSampled === 100 ? '100+' : fmt(s.prSampled)} pull requests · −${fmt(s.linesDeleted)} removed`, 80, 1630);
+      }
     }],
     ['ink', 'The grid', ({ g, k, pal, p }) => {
       title(g, [`${s.activeDays} days`, 'in the green'], 420, 110, pal, p);
@@ -185,7 +191,7 @@ function wrap(g, text, x, y, maxW, lh, font) {
  * Record the story. `cardSrc` is the chosen share card as an image URL (data: or same-origin).
  * Resolves to { blob, ext }. `onProgress(0..1)` reports recording progress.
  */
-export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, onProgress, signal }) {
+export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, withMusic = true, onProgress, signal }) {
   const support = videoSupport();
   if (!support) throw new Error('This browser cannot record video. Try Chrome, Edge or Safari.');
 
@@ -199,8 +205,14 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
   const av = s.user.avatarUrl ? `/api/avatar?src=${encodeURIComponent(s.user.avatarUrl)}` : null;
   const [avatar, card] = await Promise.all([av ? loadImage(av) : null, cardSrc ? loadImage(cardSrc) : null]);
 
-  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
-  const g = canvas.getContext('2d');
+  const SC = 1; // always full 1080x1920
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(W * SC), height: Math.round(H * SC) });
+  const g = canvas.getContext('2d', { alpha: false });
+  // Offscreen layer drawn once, reused every frame (same coordinate system as the main canvas).
+  const layer = (w, h, paint) => {
+    const c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * SC), height: Math.ceil(h * SC) });
+    const x = c.getContext('2d'); x.scale(SC, SC); paint(x); return c;
+  };
   const list = scenes(s);
   const beatName = beat || savedBeat();
   // Cut on the beat: each slide lasts a whole number of bars (about 3-4 s), the end card 2-3 bars.
@@ -210,10 +222,11 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
   const total = list.length * SCENE + END;
   const WIPE = Math.min(0.32, beatSec * 0.75); // colour wipe between slides
 
-  const music = createStoryMusic(beatName);
-  const tracks = [...canvas.captureStream(FPS).getVideoTracks()];
+  const music = withMusic ? createStoryMusic(beatName, undefined, { silent: true }) : null; // into the file only, not the speakers
+  const videoTrack = canvas.captureStream(0).getVideoTracks()[0]; // we push each frame ourselves
+  const tracks = [videoTrack];
   if (music) tracks.push(...music.stream().getAudioTracks());
-  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: support.type, videoBitsPerSecond: 8_000_000 });
+  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: support.type, videoBitsPerSecond: 10_000_000 });
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((ok) => { rec.onstop = ok; });
@@ -224,19 +237,31 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
     g.fillStyle = color; g.beginPath();
     g.moveTo(x0, 0); g.lineTo(x1 + sk, 0); g.lineTo(x1, H); g.lineTo(x0 - sk, H); g.closePath(); g.fill();
   };
+  // Pre-drawn layers: the big outlined number per slide, the end-card glow and card.
+  const numbers = {};
+  const numberLayer = (label, fg) => (numbers[label + fg] ??= layer(1300, 700, (x) => {
+    x.strokeStyle = fg; x.lineWidth = 5; x.font = `900 760px ${HERO}`; x.textAlign = 'right'; x.strokeText(label, 1300, 640);
+  }));
+  const glowLayer = layer(W, H, (x) => {
+    const gr = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.6);
+    gr.addColorStop(0, `${accent}66`); gr.addColorStop(1, 'transparent');
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  });
+  const cardSc = card ? Math.min(900 / card.width, 1260 / card.height) : 1;
+  const cardW = card ? card.width * cardSc : 0, cardH = card ? card.height * cardSc : 0;
+  const cardLayer = card && layer(cardW + 160, cardH + 200, (x) => {
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 60; x.shadowOffsetY = 24;
+    x.drawImage(card, 80, 70, cardW, cardH);
+  });
+
   const backdrop = (pal, time, label, pulse) => {
     g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
-    // drifting diagonal stripes, brighter on each kick
-    g.save(); g.globalAlpha = 0.05 + 0.07 * pulse; g.strokeStyle = pal.fg; g.lineWidth = 34;
-    const off = (time * 260) % 170;
-    for (let x = -H; x < W + 170; x += 170) { g.beginPath(); g.moveTo(x + off, 0); g.lineTo(x + off + H * 0.55, H); g.stroke(); }
-    g.restore();
     // giant outlined slide number drifting behind the content
     if (label) {
-      g.save(); g.globalAlpha = 0.1; g.strokeStyle = pal.fg; g.lineWidth = 5;
-      g.font = `900 760px ${HERO}`; g.textAlign = 'right';
-      g.strokeText(label, W + 60 - (time % SCENE) * 40, H - 260); g.restore();
+      g.globalAlpha = 0.1;
+      g.drawImage(numberLayer(label, pal.fg), W + 60 - 1300 - (time % SCENE) * 40, H - 260 - 640, 1300, 700);
     }
+    g.globalAlpha = 1;
   };
   const nextBg = (i) => (i + 1 < list.length ? PAL[list[i + 1][0]].bg : '#0A0A0A');
 
@@ -247,6 +272,7 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
     const slam = clamp01(local / 0.38); // text slam-in after each cut
     const back = (v) => 1 + 2.4 * (v - 1) ** 3 + 1.4 * (v - 1) ** 2; // ease-out-back overshoot
     const shake = (1 - slam) * 16;
+    g.setTransform(SC, 0, 0, SC, 0, 0);
     g.globalAlpha = 1; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
 
     const camera = (fn) => {
@@ -283,16 +309,10 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
     } else {
       const k = local / END;
       g.fillStyle = '#0A0A0A'; g.fillRect(0, 0, W, H);
-      const glow = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * (0.55 + 0.08 * pulse));
-      glow.addColorStop(0, `${accent}66`); glow.addColorStop(1, 'transparent');
-      g.fillStyle = glow; g.fillRect(0, 0, W, H);
+      const gz = 1 + 0.12 * pulse;
+      g.drawImage(glowLayer, W / 2 - (W * gz) / 2, H / 2 - (H * gz) / 2, W * gz, H * gz);
       camera(() => {
-        if (card) {
-          const sc = Math.min(900 / card.width, 1260 / card.height);
-          const w = card.width * sc, h = card.height * sc;
-          g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
-          g.drawImage(card, (W - w) / 2, (H - h) / 2 - 90, w, h); g.restore();
-        }
+        if (cardLayer) g.drawImage(cardLayer, (W - cardW) / 2 - 80, (H - cardH) / 2 - 90 - 70, cardW + 160, cardH + 200);
         g.globalAlpha = clamp01(k * 4 - 0.4); g.textAlign = 'center';
         g.fillStyle = '#fff'; g.font = `700 44px ${FONT}`; g.fillText('Get yours at', W / 2, H - 260);
         g.fillStyle = accent; g.font = `900 ${64 + 6 * pulse}px ${HERO}`; g.fillText('gitwrapped.site', W / 2, H - 185);
@@ -307,7 +327,7 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
     if (local < 0.12 && time > 0.12) { g.globalAlpha = 0.5 * (1 - local / 0.12); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   };
 
-  draw(0);
+  draw(0); videoTrack.requestFrame?.();
   music?.play();
   rec.start(1000);
   const t0 = performance.now();
@@ -316,10 +336,16 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, o
       if (signal?.aborted) { fail(new DOMException('Cancelled', 'AbortError')); return; }
       const time = (performance.now() - t0) / 1000;
       if (time >= total) { finish(); return; }
-      draw(time);
-      onProgress?.(time / total);
+      // Steady 30 fps: skip display refreshes in between, then hand the frame to the recorder.
+      if (time - lastFrame >= 1 / FPS - 0.002) {
+        lastFrame = time;
+        draw(time);
+        videoTrack.requestFrame?.();
+        if (time - lastReport > 0.25) { lastReport = time; onProgress?.(time / total); } // few React updates
+      }
       requestAnimationFrame(tick);
     };
+    let lastFrame = -1, lastReport = -1;
     requestAnimationFrame(tick);
   }).finally(() => {
     if (rec.state !== 'inactive') rec.stop();

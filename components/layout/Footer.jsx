@@ -2,6 +2,7 @@ import { liveSponsors } from '@/lib/slots';
 
 const REPO = 'https://github.com/AbyvargheseMandapathel/githubwrapped';
 const YEAR = new Date().getFullYear();
+const FEATURE = `${REPO}/issues/new?template=feature_request.yml`;
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
 export default async function Footer() {
@@ -13,7 +14,10 @@ export default async function Footer() {
           <div className="fx-brand">
             <a className="ft-logo" href="/"><span><svg viewBox="0 0 40 40" width="58%" height="58%" aria-hidden="true"><path d="M14 9 4 20l10 11M26 9l10 11-10 11" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>Git Wrapped</a>
             <p className="fx-tag">Your year on GitHub, wrapped into a story and a card worth sharing. Free and open source.</p>
-            <a className="fx-star" href={REPO} {...ext}>★ Star on GitHub</a>
+            <div className="fx-btns">
+              <a className="fx-star" href={REPO} {...ext}>★ Star on GitHub</a>
+              <a className="fx-star fx-req" href={FEATURE} {...ext}>💡 Request a feature</a>
+            </div>
           </div>
 
           <nav className="fx-cols" aria-label="Footer">
@@ -29,6 +33,7 @@ export default async function Footer() {
               <a href="/sponsor">Sponsor</a>
               <a href={REPO} {...ext}>GitHub</a>
               <a href={`${REPO}/issues/new?labels=bug&title=Bug%3A%20`} {...ext}>Report a bug</a>
+              <a href={FEATURE} {...ext}>Request a feature</a>
             </div>
             <div className="fx-col">
               <h3>Past years</h3>
