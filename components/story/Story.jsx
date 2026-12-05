@@ -173,7 +173,7 @@ function slides(s) {
         <div className="sy-chips in">
           <span>+<Count to={s.linesAdded} /> lines added</span>
           <span>−{fmt(s.linesDeleted)} removed</span>
-          <span>across {s.prSampled === 100 ? '100+' : fmt(s.prSampled)} pull requests</span>
+          <span>across {s.prSampled === 100 ? '100+' : fmt(s.prSampled)} pull {s.prSampled === 1 ? 'request' : 'requests'}</span>
         </div>
       )}
     </>],

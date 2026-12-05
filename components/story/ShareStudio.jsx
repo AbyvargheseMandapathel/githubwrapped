@@ -129,8 +129,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           {onStory && <button type="button" className="vs-btn main" onClick={onStory}>Instagram Story</button>}
           <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}>Share image</button>
           <button type="button" className="vs-btn" onClick={download}>Download PNG</button>
-          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(true); }}>▶ Video with music</button>}
-          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(false); }}>▶ Video, no music</button>}
+          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(); }}>▶ Download video</button>}
           <button type="button" className="vs-btn" onClick={() => copy(url, 'Link copied')}>Copy link</button>
         </div>
 
@@ -171,6 +170,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
   const [busy, setBusy] = useState(false);
   const [video, setVideo] = useState(null); // recording progress 0..1, or null
   const videoStop = useRef(null);
+  const [askVideo, setAskVideo] = useState(false); // the "with or without music?" panel
   const [compare, setCompare] = useState(null); // { mode, b }
   const [askFriend, setAskFriend] = useState(false);
   const [friend, setFriend] = useState('');
@@ -302,6 +302,9 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
   }
 
   // The whole story as a 9:16 video with music, ending on the chosen card. Records in real time (~40s).
+  // Video button: stop a recording in progress, otherwise ask with or without music first.
+  const openVideo = () => { if (video !== null) videoStop.current?.abort(); else setAskVideo(true); };
+
   async function saveVideo(withMusic = true) {
     if (video !== null) { videoStop.current?.abort(); return; } // second tap cancels
     const ctrl = new AbortController();
@@ -392,7 +395,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
         <button className="st-save" onClick={shareStory} disabled={busy}>Story</button>
         <button className="st-save" onClick={save} disabled={busy}>Save image</button>
         {canVideo && (
-          <button className="st-save" onClick={() => saveVideo(true)} disabled={busy}>
+          <button className="st-save" onClick={openVideo} disabled={busy}>
             {video === null ? '▶ Video' : `Recording ${Math.round(video * 100)}% · Stop`}
           </button>
         )}
@@ -406,13 +409,24 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
         <a href="/leaderboard">🏆 {rank ? `#${rank} on the leaderboard` : 'Leaderboard'}</a>
       </div>
 
-      {sheet && <ShareSheet s={sr} url={shareUrl()} onClose={() => setSheet(false)} onMore={nativeShare} onStory={shareStory} onVideo={canVideo ? saveVideo : undefined} flash={flash} />}
+      {sheet && <ShareSheet s={sr} url={shareUrl()} onClose={() => setSheet(false)} onMore={nativeShare} onStory={shareStory} onVideo={canVideo ? openVideo : undefined} flash={flash} />}
 
       {portal && createPortal(
         <div className="st-arrows">
           <button onClick={() => goStyle(style - 1)} disabled={style === 0} aria-label="Previous style">←</button>
           <button onClick={() => goStyle(style + 1)} disabled={style === STYLES.length - 1} aria-label="Next style">→</button>
         </div>, portal)}
+
+      {askVideo && (
+        <div className="st-friend st-vask" role="dialog" aria-label="Download video">
+          <label>Download your story as a video</label>
+          <div className="st-vopts">
+            <button type="button" autoFocus onClick={() => { setAskVideo(false); saveVideo(true); }}>🎵 With music</button>
+            <button type="button" onClick={() => { setAskVideo(false); saveVideo(false); }}>🔇 Without music</button>
+          </div>
+          <button type="button" className="st-cancel" onClick={() => setAskVideo(false)}>Cancel</button>
+        </div>
+      )}
 
       {askFriend && (
         <form className="st-friend" onSubmit={(e) => { e.preventDefault(); if (friend.trim()) load(friend.trim().replace(/^@/, ''), s.year, 'friend'); }}>

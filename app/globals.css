@@ -321,6 +321,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .st-friend div { display: flex; gap: 8px; margin-top: 12px; }
 .st-friend input { flex: 1; min-width: 0; background: var(--s1); border: 1px solid var(--ln2); border-radius: 12px; color: var(--tx); font: 500 15px var(--mono); padding: 12px; outline: 0; }
 .st-friend input:focus { border-color: var(--acc); }
+.st-vopts button { flex: 1; padding: 14px 10px; border: 0; border-radius: 14px; background: var(--acc, #39D353); color: #06210F; font: 800 15px var(--hero); cursor: pointer; }
+.st-vopts button + button { background: var(--s1); color: var(--tx); border: 1px solid var(--ln2); }
 .st-friend button[type="submit"] { background: var(--acc); color: #000; border: 0; border-radius: 12px; font: 800 15px var(--hero); padding: 0 18px; cursor: pointer; }
 .st-cancel { background: none; border: 0; color: var(--tx3); font-size: 14px; margin-top: 10px; cursor: pointer; }
 

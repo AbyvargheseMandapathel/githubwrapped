@@ -21,7 +21,9 @@ const easeOut = (v) => 1 - (1 - clamp01(v)) ** 3;
 
 /** Pick the best container the browser can record: MP4 where possible (plays everywhere), else WebM. */
 export function videoSupport() {
-  if (typeof window === 'undefined' || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+  if (typeof window === 'undefined') return null;
+  if (window.VideoEncoder && !window.MediaRecorder) return { type: 'video/mp4', ext: 'mp4' };
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
   const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   const type = types.find((t) => MediaRecorder.isTypeSupported(t));
   return type ? { type, ext: type.startsWith('video/mp4') ? 'mp4' : 'webm' } : null;
@@ -91,7 +93,7 @@ function scenes(s) {
         g.fillStyle = pal.fg; g.font = `900 84px ${HERO}`;
         g.fillText(`+${fmt(s.linesAdded * easeOut(k * 1.4))} lines`, 80, 1560);
         g.fillStyle = pal.dim; g.font = `600 38px ${FONT}`;
-        g.fillText(`added in ${s.prSampled === 100 ? '100+' : fmt(s.prSampled)} pull requests · −${fmt(s.linesDeleted)} removed`, 80, 1630);
+        g.fillText(`added in ${s.prSampled === 100 ? '100+' : fmt(s.prSampled)} pull ${s.prSampled === 1 ? 'request' : 'requests'} · −${fmt(s.linesDeleted)} removed`, 80, 1630);
       }
     }],
     ['ink', 'The grid', ({ g, k, pal, p }) => {
@@ -191,6 +193,80 @@ function wrap(g, text, x, y, maxW, lh, font) {
  * Record the story. `cardSrc` is the chosen share card as an image URL (data: or same-origin).
  * Resolves to { blob, ext }. `onProgress(0..1)` reports recording progress.
  */
+const VIDEO_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640033', 'avc1.42003e']; // H.264 High / Main 4.0, High 5.1, Baseline
+const SR = 48000, CH = 2;
+const AUDIO = { codec: 'mp4a.40.2', numberOfChannels: CH, sampleRate: SR, bitrate: 160_000 };
+
+/** A frame-by-frame MP4 encoder if this browser has WebCodecs (and AAC when music is wanted), else null. */
+async function offlineEncoder(withMusic) {
+  if (!window.VideoEncoder || !window.VideoFrame) return null;
+  let codec = null;
+  for (const c of VIDEO_CODECS) {
+    const ok = await VideoEncoder.isConfigSupported({ codec: c, width: W, height: H, bitrate: 10_000_000, framerate: FPS }).catch(() => null);
+    if (ok?.supported) { codec = c; break; }
+  }
+  if (!codec) return null;
+  if (withMusic) {
+    if (!window.AudioEncoder || !window.OfflineAudioContext) return null;
+    const ok = await AudioEncoder.isConfigSupported(AUDIO).catch(() => null);
+    if (!ok?.supported) return null;
+  }
+  return async ({ draw, canvas, total, beatName, onProgress, signal }) => {
+    const { Muxer, ArrayBufferTarget } = await import('mp4-muxer');
+
+    // 1. The music, rendered offline into a buffer exactly as long as the video.
+    let audio = null;
+    if (withMusic) {
+      const actx = new OfflineAudioContext(CH, Math.ceil(total * SR), SR);
+      createStoryMusic(beatName, actx).renderAll(total);
+      audio = await actx.startRendering();
+    }
+
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target, fastStart: 'in-memory', firstTimestampBehavior: 'offset',
+      video: { codec: 'avc', width: W, height: H, frameRate: FPS },
+      ...(audio ? { audio: { codec: 'aac', numberOfChannels: CH, sampleRate: SR } } : {}),
+    });
+    let failed = null;
+    const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { failed = e; } });
+    venc.configure({ codec, width: W, height: H, bitrate: 10_000_000, framerate: FPS, latencyMode: 'quality' });
+
+    if (audio) {
+      const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { failed = e; } });
+      aenc.configure(AUDIO);
+      const len = audio.length, N = 1024;
+      for (let i = 0; i < len; i += N) {
+        const n = Math.min(N, len - i), data = new Float32Array(n * CH);
+        for (let c = 0; c < CH; c++) data.set(audio.getChannelData(c).subarray(i, i + n), c * n);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: CH, timestamp: Math.round((i / SR) * 1e6), data });
+        aenc.encode(ad); ad.close();
+      }
+      await aenc.flush(); aenc.close();
+    }
+
+    // 2. Every frame drawn at its exact time and encoded: steady 30 fps whatever the device speed.
+    const frames = Math.round(total * FPS), dur = Math.round(1e6 / FPS);
+    let lastReport = 0;
+    for (let f = 0; f < frames; f++) {
+      if (signal?.aborted) { venc.close(); throw new DOMException('Cancelled', 'AbortError'); }
+      if (failed) throw failed;
+      draw(f / FPS);
+      const vf = new VideoFrame(canvas, { timestamp: f * dur, duration: dur });
+      venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
+      vf.close();
+      // Let the encoder catch up and keep the page responsive.
+      while (venc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 2));
+      if (f % 6 === 0) await new Promise((r) => setTimeout(r, 0));
+      if (f - lastReport >= 8) { lastReport = f; onProgress?.(f / frames); }
+    }
+    await venc.flush(); venc.close();
+    if (failed) throw failed;
+    muxer.finalize();
+    return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4' };
+  };
+}
+
 export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, withMusic = true, onProgress, signal }) {
   const support = videoSupport();
   if (!support) throw new Error('This browser cannot record video. Try Chrome, Edge or Safari.');
@@ -222,14 +298,6 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, w
   const total = list.length * SCENE + END;
   const WIPE = Math.min(0.32, beatSec * 0.75); // colour wipe between slides
 
-  const music = withMusic ? createStoryMusic(beatName, undefined, { silent: true }) : null; // into the file only, not the speakers
-  const videoTrack = canvas.captureStream(0).getVideoTracks()[0]; // we push each frame ourselves
-  const tracks = [videoTrack];
-  if (music) tracks.push(...music.stream().getAudioTracks());
-  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: support.type, videoBitsPerSecond: 10_000_000 });
-  const chunks = [];
-  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  const done = new Promise((ok) => { rec.onstop = ok; });
 
   // Skewed band that sweeps across the screen: amt 0 -> 1 covers, `out` uncovers to the right.
   const band = (amt, color, out) => {
@@ -327,6 +395,19 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, w
     if (local < 0.12 && time > 0.12) { g.globalAlpha = 0.5 * (1 - local / 0.12); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   };
 
+  // Best path: build the video frame by frame with WebCodecs, so no frame is ever dropped
+  // and the music is rendered into the file in sync. Falls back to real-time recording.
+  const offline = await offlineEncoder(withMusic);
+  if (offline) return offline({ draw, canvas, total, beatName, onProgress, signal });
+
+  const music = withMusic ? createStoryMusic(beatName, undefined, { silent: true }) : null; // into the file only, not the speakers
+  const videoTrack = canvas.captureStream(0).getVideoTracks()[0]; // we push each frame ourselves
+  const tracks = [videoTrack];
+  if (music) tracks.push(...music.stream().getAudioTracks());
+  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: support.type, videoBitsPerSecond: 10_000_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((ok) => { rec.onstop = ok; });
   draw(0); videoTrack.requestFrame?.();
   music?.play();
   rec.start(1000);
