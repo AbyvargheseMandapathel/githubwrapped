@@ -66,6 +66,10 @@ const SHARE_THEMES = [
 function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   const [origin, setOrigin] = useState('');
   const [theme, setTheme] = useState('bento');
+  const [toast, setToast] = useState('');
+  const toastTimer = useRef(null);
+  const say = (m) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 2200); };
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   useEffect(() => setOrigin(location.origin), []);
   const ghProfile = `https://github.com/${s.user.login}`;
   const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} (${ghProfile}) Get yours:`;
@@ -81,7 +85,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   const card = `${origin}/api/card.svg?username=${s.user.login}&year=${s.year}${themeQ}`;
   const md = `[![My ${s.year} GitHub Wrapped](${card})](${url})`;
   const copy = async (v, msg) => {
-    try { await navigator.clipboard.writeText(v); flash(msg); window.minilytics?.('goal', 'copy_link', { what: msg }); } catch { flash('Could not copy. Select the text instead.'); }
+    try { await navigator.clipboard.writeText(v); say(msg); window.minilytics?.('goal', 'copy_link', { what: msg }); } catch { say('Could not copy. Select the text instead.'); }
   };
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && (e.stopPropagation(), onClose());
@@ -130,11 +134,14 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
 
   return (
     <div className="sh" onClick={onClose}>
+      {toast && <div className="sh-toast" role="status">{toast}</div>}
       <div className="sh-box" role="dialog" aria-modal="true" aria-label="Share" onClick={(e) => e.stopPropagation()}>
         <div className="sh-head">
           <h3>Share</h3>
           <button className="sh-x" onClick={onClose} aria-label="Close" autoFocus>×</button>
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="vs-card" src={svgUrl} alt={`${s.user.login}'s ${s.year} share card`} width={1200} height={630} />
         <div className="sh-themes" role="group" aria-label="Card design">
           {SHARE_THEMES.map((t) => (
             <button
@@ -142,14 +149,14 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
               type="button"
               className={theme === t.id ? 'on' : ''}
               onClick={() => setTheme(t.id)}
+              title={t.name}
+              aria-label={t.name}
+              aria-pressed={theme === t.id}
             >
               <i style={{ background: t.c }} />
-              {t.name}
             </button>
           ))}
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="vs-card" src={svgUrl} alt={`${s.user.login}'s ${s.year} share card`} width={1200} height={630} />
         <a className="sh-gh" href={ghProfile} target="_blank" rel="noopener noreferrer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={avatar(s)} alt="" width={28} height={28} />
@@ -157,11 +164,11 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           <small>github.com/{s.user.login} ↗</small>
         </a>
         <div className="vs-acts sh-acts">
-          {onStory && <button type="button" className="vs-btn main" onClick={onStory}>Instagram Story</button>}
-          <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}>Share image</button>
-          <button type="button" className="vs-btn" onClick={download}>Download PNG</button>
-          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(); }}>▶ Download video</button>}
-          <button type="button" className="vs-btn" onClick={() => copy(url, 'Link copied')}>Copy link</button>
+          {onStory && <button type="button" className="vs-btn main" onClick={onStory}><span aria-hidden="true">◎</span>Instagram Story</button>}
+          <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}><span aria-hidden="true">↗</span>Share image</button>
+          <button type="button" className="vs-btn" onClick={download}><span aria-hidden="true">↓</span>Download PNG</button>
+          {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(); }}><span aria-hidden="true">▶</span>Download video</button>}
+          <button type="button" className="vs-btn" onClick={() => copy(url, 'Link copied')}><span aria-hidden="true">⧉</span>Copy link</button>
         </div>
 
         <p className="sh-label">Post your link</p>
@@ -290,6 +297,9 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
     const g = c.getContext('2d');
     g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.6);
+    glow.addColorStop(0, `${accent}55`); glow.addColorStop(1, 'transparent');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
     const k = Math.min(920 / img.width, 1340 / img.height);
     const w = img.width * k, h = img.height * k;
     const x = (W - w) / 2, y = (H - h) / 2 - 30;
