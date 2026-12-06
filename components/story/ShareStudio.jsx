@@ -343,15 +343,15 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
   // Video button: stop a recording in progress, otherwise ask with or without music first.
   const openVideo = () => { if (video !== null) videoStop.current?.abort(); else setAskVideo(true); };
 
-  async function saveVideo(withMusic = true) {
+  async function saveVideo(withMusic = true, short = false) {
     if (video !== null) { videoStop.current?.abort(); return; } // second tap cancels
     const ctrl = new AbortController();
     videoStop.current = ctrl;
     setVideo(0);
     try {
       const cardSrc = await render().catch(() => null);
-      const { blob, ext } = await recordStoryVideo({ s: sr, cardSrc, accent, withMusic, signal: ctrl.signal, onProgress: (v) => setVideo(v) });
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `git-wrapped-${s.user.login}-${s.year}${withMusic ? '' : '-no-music'}.${ext}` });
+      const { blob, ext } = await recordStoryVideo({ s: sr, cardSrc, accent, withMusic, short, signal: ctrl.signal, onProgress: (v) => setVideo(v) });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `git-wrapped-${s.user.login}-${s.year}${short ? '-story' : ''}${withMusic ? '' : '-no-music'}.${ext}` });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       flash('Video saved. Post it as a Reel, Story or Short.');
@@ -461,6 +461,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
           <div className="st-vopts">
             <button type="button" autoFocus onClick={() => { setAskVideo(false); saveVideo(true); }}>🎵 With music</button>
             <button type="button" onClick={() => { setAskVideo(false); saveVideo(false); }}>🔇 Without music</button>
+            <button type="button" onClick={() => { setAskVideo(false); saveVideo(true, true); }}>📱 Short for Stories (~30s)</button>
           </div>
           <button type="button" className="st-cancel" onClick={() => setAskVideo(false)}>Cancel</button>
         </div>

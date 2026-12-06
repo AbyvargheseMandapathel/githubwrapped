@@ -45,9 +45,9 @@ function scenes(s) {
   const first = (s.user.name || s.user.login).split(' ')[0];
   const { total } = computeScore(s);
 
-  const bars = (data, label) => ({ g, p, k, pal }) => {
+  const bars = (data, label, { base = 1500, hMax = 620, ly = 1680 } = {}) => ({ g, p, k, pal }) => {
     const max = Math.max(1, ...data.map((d) => d.count));
-    const n = data.length, gap = 14, bw = (W - 160 - gap * (n - 1)) / n, base = 1500, hMax = 620;
+    const n = data.length, gap = 14, bw = (W - 160 - gap * (n - 1)) / n;
     data.forEach((d, i) => {
       const h = Math.max(8, (d.count / max) * hMax) * easeOut(k * 1.6 - i * 0.05);
       g.fillStyle = d.count === max ? pal.hi : pal.dim;
@@ -58,10 +58,17 @@ function scenes(s) {
       g.fillText(d.name.slice(0, 3), 80 + i * (bw + gap) + bw / 2, base + 50);
     });
     g.textAlign = 'left';
-    if (label) { g.fillStyle = pal.dim; g.font = `500 40px ${FONT}`; g.fillText(label, 80, 1680); }
+    if (label) { g.fillStyle = pal.dim; g.font = `500 40px ${FONT}`; g.fillText(label, 80, ly); }
   };
 
-  return [
+  // Short cut: weekday and month charts share one slide.
+  const rhythmPeak = ['violet', 'The rhythm', ({ g, pal, p, ...rest }) => {
+    title(g, [`${s.bestWeekday}s`, `in ${s.bestMonth}`], 420, 110, pal, p);
+    bars(s.byWeekday, `${Math.round(s.weekendShare * 100)}% of your work happened on weekends`, { base: 1040, hMax: 260, ly: 1170 })({ g, pal, p, ...rest });
+    bars(s.byMonth, null, { base: 1560, hMax: 260 })({ g, pal, p, ...rest });
+  }];
+
+  const all = [
     ['ink', null, ({ g, p, avatar, pal }) => {
       if (avatar) {
         g.save(); g.translate(W / 2, 560); g.rotate(-0.05);
@@ -141,8 +148,10 @@ function scenes(s) {
         g.globalAlpha = p * easeOut(k * 2.5 - i * 0.25);
         const y = 760 + i * 190;
         g.fillStyle = pal.fg; g.font = `900 80px ${HERO}`; g.fillText(String(i + 1), 80, y + 60);
-        g.font = `800 52px ${FONT}`; g.fillText(clip(r.name.split('/')[1] || r.name, 26), 200, y + 30);
-        g.fillStyle = pal.dim; g.font = `500 34px ${FONT}`; g.fillText(`${fmt(r.commits)} commits · ★ ${fmt(r.stars)}`, 200, y + 85);
+        g.font = `800 52px ${FONT}`; g.fillText(clip(r.name.split('/')[1] || r.name, 18), 200, y + 30);
+        g.fillStyle = pal.dim; g.font = `500 34px ${FONT}`; g.fillText(`★ ${fmt(r.stars)}`, 200, y + 85);
+        g.textAlign = 'right'; g.fillStyle = pal.fg; g.font = `900 64px ${HERO}`; g.fillText(fmt(r.commits * easeOut(k * 1.6 - i * 0.1)), W - 80, y + 30);
+        g.fillStyle = pal.dim; g.font = `600 32px ${FONT}`; g.fillText('commits', W - 80, y + 85); g.textAlign = 'left';
       });
       g.globalAlpha = p;
     }],
@@ -162,6 +171,7 @@ function scenes(s) {
       mega(g, fmt(total * easeOut(k * 1.4)), pal, p, '/100');
     }],
   ];
+  return { all, rhythmPeak };
 }
 
 // Fonts: reuse the page's fonts when they are loaded, fall back to system ones.
@@ -195,6 +205,16 @@ function wrap(g, text, x, y, maxW, lh, font) {
  */
 const VIDEO_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640033', 'avc1.42003e']; // H.264 High / Main 4.0, High 5.1, Baseline
 const SR = 48000, CH = 2;
+
+// Timers are throttled to ~1/s in a minimised or background tab, which made recording crawl or hang.
+// A MessageChannel hop is not throttled, so encoding keeps its pace while the window is minimised.
+const hop = (() => {
+  if (typeof MessageChannel === 'undefined') return () => new Promise((r) => setTimeout(r, 0));
+  const ch = new MessageChannel(); const q = [];
+  ch.port1.onmessage = () => q.shift()?.();
+  return () => new Promise((r) => { q.push(r); ch.port2.postMessage(0); });
+})();
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
 const AUDIO = { codec: 'mp4a.40.2', numberOfChannels: CH, sampleRate: SR, bitrate: 160_000 };
 
 /** A frame-by-frame MP4 encoder if this browser has WebCodecs (and AAC when music is wanted), else null. */
@@ -214,12 +234,14 @@ async function offlineEncoder(withMusic) {
   return async ({ draw, canvas, total, beatName, onProgress, signal }) => {
     const { Muxer, ArrayBufferTarget } = await import('mp4-muxer');
 
+    onProgress?.(0.01);
     // 1. The music, rendered offline into a buffer exactly as long as the video.
     let audio = null;
     if (withMusic) {
       const actx = new OfflineAudioContext(CH, Math.ceil(total * SR), SR);
       createStoryMusic(beatName, actx).renderAll(total);
       audio = await actx.startRendering();
+      onProgress?.(0.06);
     }
 
     const target = new ArrayBufferTarget();
@@ -242,7 +264,8 @@ async function offlineEncoder(withMusic) {
         const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: CH, timestamp: Math.round((i / SR) * 1e6), data });
         aenc.encode(ad); ad.close();
       }
-      await aenc.flush(); aenc.close();
+      await withTimeout(aenc.flush(), 60000, 'Audio encoding stalled. Try again or record without music.'); aenc.close();
+      onProgress?.(0.1);
     }
 
     // 2. Every frame drawn at its exact time and encoded: steady 30 fps whatever the device speed.
@@ -256,18 +279,23 @@ async function offlineEncoder(withMusic) {
       venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
       vf.close();
       // Let the encoder catch up and keep the page responsive.
-      while (venc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 2));
-      if (f % 6 === 0) await new Promise((r) => setTimeout(r, 0));
-      if (f - lastReport >= 8) { lastReport = f; onProgress?.(f / frames); }
+      while (venc.encodeQueueSize > 4) {
+        if (failed) throw failed;
+        await hop();
+      }
+      if (f % 6 === 0) await hop();
+      if (f - lastReport >= 8) { lastReport = f; onProgress?.(0.1 + 0.88 * (f / frames)); }
     }
-    await venc.flush(); venc.close();
+    onProgress?.(0.98);
+    await withTimeout(venc.flush(), 60000, 'Video encoding stalled. Try again.'); venc.close();
     if (failed) throw failed;
     muxer.finalize();
+    onProgress?.(1);
     return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4' };
   };
 }
 
-export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, withMusic = true, onProgress, signal }) {
+export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, withMusic = true, short = false, onProgress, signal }) {
   const support = videoSupport();
   if (!support) throw new Error('This browser cannot record video. Try Chrome, Edge or Safari.');
 
@@ -289,12 +317,17 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, w
     const c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * SC), height: Math.ceil(h * SC) });
     const x = c.getContext('2d'); x.scale(SC, SC); paint(x); return c;
   };
-  const list = scenes(s);
+  // Short (Instagram Story) cut: drop the two chart slides and the closing card, one bar per slide.
+  const { all, rhythmPeak } = scenes(s);
+  const list = short
+    ? all.filter((x) => x[1] !== 'The peak' && x[1] !== 'The verdict').map((x) => (x[1] === 'The rhythm' ? rhythmPeak : x))
+    : all;
   const beatName = beat || savedBeat();
   // Cut on the beat: each slide lasts a whole number of bars (about 3-4 s), the end card 2-3 bars.
   const beatSec = 60 / (TRACKS[beatName]?.bpm || 120);
-  const SCENE = beatSec * 4 * Math.max(1, Math.round(3.6 / (beatSec * 4)));
-  const END = beatSec * 4 * Math.max(2, Math.round(5 / (beatSec * 4)));
+  const shortBeats = Math.max(4, Math.min(Math.round(3 / beatSec), Math.floor((30 - beatSec * 4) / list.length / beatSec)));
+  const SCENE = short ? beatSec * shortBeats : beatSec * 4 * ( Math.max(1, Math.round(3.6 / (beatSec * 4))));
+  const END = short ? beatSec * 4 : beatSec * 4 * Math.max(2, Math.round(5 / (beatSec * 4)));
   const total = list.length * SCENE + END;
   const WIPE = Math.min(0.32, beatSec * 0.75); // colour wipe between slides
 
@@ -317,7 +350,7 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, w
   });
   const cardSc = card ? Math.min(900 / card.width, 1260 / card.height) : 1;
   const cardW = card ? card.width * cardSc : 0, cardH = card ? card.height * cardSc : 0;
-  const cardLayer = card && layer(cardW + 160, cardH + 200, (x) => {
+  const cardLayer = card && !short && layer(cardW + 160, cardH + 200, (x) => {
     x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 60; x.shadowOffsetY = 24;
     x.drawImage(card, 80, 70, cardW, cardH);
   });
@@ -382,6 +415,12 @@ export async function recordStoryVideo({ s, cardSrc, accent = '#39D353', beat, w
       camera(() => {
         if (cardLayer) g.drawImage(cardLayer, (W - cardW) / 2 - 80, (H - cardH) / 2 - 90 - 70, cardW + 160, cardH + 200);
         g.globalAlpha = clamp01(k * 4 - 0.4); g.textAlign = 'center';
+        if (short) { // image-free closing line
+          g.globalAlpha = clamp01(k * 4); g.fillStyle = '#fff'; g.font = `800 76px ${HERO}`; g.fillText('Get yours wrapped at', W / 2, H / 2 - 40);
+          g.fillStyle = accent; g.font = `900 ${112 + 8 * pulse}px ${HERO}`; g.fillText('gitwrapped.site', W / 2, H / 2 + 100);
+          g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `700 44px ${FONT}`; g.fillText(hashtag(s.year), W / 2, H / 2 + 200);
+          return;
+        }
         g.fillStyle = '#fff'; g.font = `700 44px ${FONT}`; g.fillText('Get yours at', W / 2, H - 260);
         g.fillStyle = accent; g.font = `900 ${64 + 6 * pulse}px ${HERO}`; g.fillText('gitwrapped.site', W / 2, H - 185);
         g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `700 40px ${FONT}`; g.fillText(hashtag(s.year), W / 2, H - 120);
