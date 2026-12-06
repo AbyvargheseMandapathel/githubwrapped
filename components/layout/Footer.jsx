@@ -1,4 +1,5 @@
 import { liveSponsors } from '@/lib/slots';
+import FooterContrib from '@/components/layout/FooterContrib';
 
 const REPO = 'https://github.com/AbyvargheseMandapathel/githubwrapped';
 const YEAR = new Date().getFullYear();
@@ -70,6 +71,8 @@ export default async function Footer() {
           <span>© {YEAR} Git Wrapped · Not affiliated with GitHub.</span>
           <a href="#top">Back to top ↑</a>
         </div>
+
+        <FooterContrib />
       </div>
     </footer>
   );
