@@ -1,4 +1,5 @@
 import { liveSponsors, SLOT_COUNT } from '@/lib/slots';
+import SponsorsSlider from '@/components/sections/SponsorsSlider';
 
 const ASK = '/sponsor';
 
@@ -15,19 +16,7 @@ export default async function Sponsors() {
           Git Wrapped is supported by these incredible partners and sponsors.<br />
           <a href={ASK}>Advertise with us</a>
         </p>
-        <div className="sp-grid">
-          {SPONSORS.map((s) => (
-            <a key={s.n} className="sp-cell" href={s.url} target="_blank" rel="noopener noreferrer sponsored" title={s.name}>
-              {s.logo
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={s.logo} alt={s.name} />
-                : <span className="sp-word">{s.name}</span>}
-            </a>
-          ))}
-          {Array.from({ length: open }, (_, i) => (
-            <a key={`o${i}`} className="sp-cell sp-open" href={ASK}><span>+</span>Your logo</a>
-          ))}
-        </div>
+        <SponsorsSlider sponsors={SPONSORS} open={open} ask={ASK} />
       </div>
     </section>
   );

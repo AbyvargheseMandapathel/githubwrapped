@@ -1,5 +1,5 @@
 'use client';
-import { cloneElement, useCallback, useEffect, useState } from 'react';
+import { cloneElement, useCallback, useEffect, useRef, useState } from 'react';
 import { fmt } from '@/utils/format';
 import { getStats } from '@/utils/api';
 import { useWall } from '@/hooks/useWall';
@@ -90,7 +90,61 @@ function Placeholder({ i, href = '#u' }) {
 export default function Wall({ grid = false }) {
   const data = useWall();
   const [open, setOpen] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [rowCount, setRowCount] = useState(grid ? 2 : 1);
+  const pinchRef = useRef(null);
   const close = useCallback(() => setOpen(null), []);
+
+  useEffect(() => {
+    const baseRows = grid ? 2 : 1;
+    const updateRows = () => {
+      const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 640;
+      setIsMobile(mobile);
+      if (!mobile && !grid) {
+        setRowCount(baseRows);
+        return;
+      }
+      const baseW = window.screen.width || window.innerWidth;
+      const layoutZoomOut = mobile && baseW > 0 ? window.innerWidth / baseW : 1;
+      const pinchZoomOut = mobile && window.visualViewport?.scale ? 1 / window.visualViewport.scale : 1;
+      const zoomOut = Math.max(1 / zoom, layoutZoomOut, pinchZoomOut);
+      let extra = 0;
+      if (zoomOut >= 2.0) extra = 3;
+      else if (zoomOut >= 1.55) extra = 2;
+      else if (zoomOut >= 1.2) extra = 1;
+      setRowCount(baseRows + extra);
+    };
+    updateRows();
+    window.addEventListener('resize', updateRows);
+    window.visualViewport?.addEventListener('resize', updateRows);
+    return () => {
+      window.removeEventListener('resize', updateRows);
+      window.visualViewport?.removeEventListener('resize', updateRows);
+    };
+  }, [grid, zoom]);
+
+  const onTouchStart = useCallback((e) => {
+    if (!isMobile || e.touches.length !== 2) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchRef.current = { dist: Math.hypot(dx, dy), zoom };
+  }, [isMobile, zoom]);
+
+  const onTouchMove = useCallback((e) => {
+    if (!isMobile || e.touches.length !== 2 || !pinchRef.current) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    if (pinchRef.current.dist > 0) {
+      const next = Math.min(1, Math.max(0.48, pinchRef.current.zoom * (dist / pinchRef.current.dist)));
+      setZoom(Number(next.toFixed(2)));
+    }
+  }, [isMobile]);
+
+  const onTouchEnd = useCallback(() => {
+    pinchRef.current = null;
+  }, []);
 
   const live = data?.lastHour ?? 0; // wrapped in the last hour
   const total = data?.count ?? 0; // everyone who has ever wrapped
@@ -110,17 +164,29 @@ export default function Wall({ grid = false }) {
     tiles.push(<Placeholder key={`ph${i}`} i={people.length + i} href={grid ? '/#u' : '#u'} />);
   }
 
-  const rows = grid
-    ? tiles.length <= 8
-      ? [tiles, [...tiles].reverse()]
-      : [tiles.slice(0, Math.ceil(tiles.length / 2)), tiles.slice(Math.ceil(tiles.length / 2))] // always two rows
+  const targetRows = grid ? Math.max(2, rowCount) : rowCount;
+  const rows = targetRows > 1
+    ? Array.from({ length: targetRows }, (_, r) => {
+        if (tiles.length >= targetRows * 4) {
+          const size = Math.ceil(tiles.length / targetRows);
+          return tiles.slice(r * size, (r + 1) * size);
+        }
+        const shift = Math.floor((r * tiles.length) / targetRows);
+        const rotated = [...tiles.slice(shift), ...tiles.slice(0, shift)];
+        return r % 2 === 1 ? rotated.reverse() : rotated;
+      })
     : [tiles];
 
   const activity = latest.slice(0, 10);
   const onWatch = grid ? (login, year) => { window.location.href = `/?u=${encodeURIComponent(login)}&y=${year}`; } : undefined;
 
+  const showZoom = grid || isMobile;
   return (
-    <section className={`lw ${grid ? 'lw-page' : ''}`} id="wall">
+    <section
+      className={`lw ${grid ? 'lw-page' : ''} ${showZoom && zoom < 1 ? 'lw-zoomed' : ''}`}
+      id="wall"
+      style={showZoom ? { '--lw-zoom': zoom } : undefined}
+    >
       {!grid && (
         <Grainient
           colors={['#080808', '#0D1E14', '#144225', '#217840', '#39D353']}
@@ -149,11 +215,35 @@ export default function Wall({ grid = false }) {
         <p className="lw-desc">A real-time wall of developers looking back on their year in code. Click anyone to see their card.</p>
         <div className="lw-actions">
           {!grid && <a className="lw-all" href="/wall">View all →</a>}
+          {showZoom && (
+            <div className="lw-zoom" role="group" aria-label="Wall zoom">
+              <svg className="lw-zoom-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /><path d="M8 11h6" />
+              </svg>
+              <input
+                type="range"
+                className="lw-slider"
+                min={48}
+                max={100}
+                step={1}
+                value={Math.round(zoom * 100)}
+                style={{ '--pct': `${((zoom * 100 - 48) / 52) * 100}%` }}
+                onChange={(e) => setZoom(Number(e.target.value) / 100)}
+                aria-label="Zoom wall cards"
+              />
+              <button type="button" className="lw-zoom-val" onClick={() => setZoom(1)} title="Reset zoom">{Math.round(zoom * 100)}%</button>
+            </div>
+          )}
         </div>
       </div>
 
-      {grid ? (
-        <div className="lw-rows">
+      {grid || rowCount > 1 ? (
+        <div
+          className={`lw-rows ${!grid ? 'lw-home-rows' : ''}`}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
           {rows.map((row, r) => (
             <div key={r} className={`lw-rail moving ${r % 2 === 1 ? 'rev' : ''}`}>
               <div className="lw-track">
@@ -164,7 +254,12 @@ export default function Wall({ grid = false }) {
           ))}
         </div>
       ) : (
-        <div className={`lw-rail ${moving ? 'moving' : ''}`}>
+        <div
+          className={`lw-rail ${moving ? 'moving' : ''}`}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
           <div className="lw-track">
             {tiles}
             {/* Repeat the set so the rail stays full on very wide screens; the animation moves half the track, so copies come in pairs. */}
