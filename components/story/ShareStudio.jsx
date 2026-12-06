@@ -54,10 +54,21 @@ function Compare({ a, b, mode, onClose }) {
 /* ---------- Share sheet ---------- */
 
 const enc = encodeURIComponent;
+const SHARE_THEMES = [
+  { id: 'bento', name: 'Bento', c: '#39D353' },
+  { id: 'ledger', name: 'Ledger', c: '#D63A25' },
+  { id: 'cobalt', name: 'Cobalt', c: '#1F3DFF' },
+  { id: 'terminal', name: 'Terminal', c: '#FFB547' },
+  { id: 'sunset', name: 'Sunset', c: '#FF6B35' },
+  { id: 'cyber', name: 'Cyber', c: '#22D3EE' },
+  { id: 'paper', name: 'Paper', c: '#F4F1EA' },
+];
 function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   const [origin, setOrigin] = useState('');
+  const [theme, setTheme] = useState('bento');
   useEffect(() => setOrigin(location.origin), []);
-  const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} Get yours:`;
+  const ghProfile = `https://github.com/${s.user.login}`;
+  const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} (${ghProfile}) Get yours:`;
   const links = [
     ['X', `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`],
     ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`],
@@ -66,7 +77,8 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
     ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(text.replace(/ Get yours:$/, ''))}`],
     ['Threads', `https://www.threads.net/intent/post?text=${enc(`${text} ${url}`)}`],
   ];
-  const card = `${origin}/api/card.svg?username=${s.user.login}&year=${s.year}`;
+  const themeQ = theme === 'bento' ? '' : `&theme=${theme}`;
+  const card = `${origin}/api/card.svg?username=${s.user.login}&year=${s.year}${themeQ}`;
   const md = `[![My ${s.year} GitHub Wrapped](${card})](${url})`;
   const copy = async (v, msg) => {
     try { await navigator.clipboard.writeText(v); flash(msg); window.minilytics?.('goal', 'copy_link', { what: msg }); } catch { flash('Could not copy. Select the text instead.'); }
@@ -80,7 +92,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
 
   // The share card: a 1200x630 PNG of the year (also the link preview image).
   const png = `/api/og?username=${s.user.login}&year=${s.year}`;
-  const svgUrl = `/api/card.svg?username=${s.user.login}&year=${s.year}`;
+  const svgUrl = `/api/card.svg?username=${s.user.login}&year=${s.year}${themeQ}`;
   const fileName = `${s.user.login}-git-wrapped-${s.year}.png`;
   // The share image is the same design as the GitHub embed card: rasterize the SVG to a PNG,
   // falling back to the server-made PNG if the browser can't.
@@ -123,8 +135,27 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           <h3>Share</h3>
           <button className="sh-x" onClick={onClose} aria-label="Close" autoFocus>×</button>
         </div>
+        <div className="sh-themes" role="group" aria-label="Card design">
+          {SHARE_THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={theme === t.id ? 'on' : ''}
+              onClick={() => setTheme(t.id)}
+            >
+              <i style={{ background: t.c }} />
+              {t.name}
+            </button>
+          ))}
+        </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="vs-card" src={svgUrl} alt={`${s.user.login}'s ${s.year} share card`} width={1200} height={630} />
+        <a className="sh-gh" href={ghProfile} target="_blank" rel="noopener noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={avatar(s)} alt="" width={28} height={28} />
+          <span>@{s.user.login}</span>
+          <small>github.com/{s.user.login} ↗</small>
+        </a>
         <div className="vs-acts sh-acts">
           {onStory && <button type="button" className="vs-btn main" onClick={onStory}>Instagram Story</button>}
           <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}>Share image</button>
@@ -259,9 +290,6 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
     const g = c.getContext('2d');
     g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.6);
-    glow.addColorStop(0, `${accent}55`); glow.addColorStop(1, 'transparent');
-    g.fillStyle = glow; g.fillRect(0, 0, W, H);
     const k = Math.min(920 / img.width, 1340 / img.height);
     const w = img.width * k, h = img.height * k;
     const x = (W - w) / 2, y = (H - h) / 2 - 30;

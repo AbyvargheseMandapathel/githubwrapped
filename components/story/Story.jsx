@@ -262,7 +262,8 @@ const DURATION = 6500;
 export default function Story({ stats, onClose }) {
   const all = slides(stats);
   const last = all.length - 1;
-  const [cur, setCur] = useState(0);
+  const [nav, setNav] = useState({ cur: 0, dir: 1 });
+  const { cur, dir } = nav;
   const [paused, setPaused] = useState(false);
   const onShare = cur === last; // the story is over: the share screen is quiet
   const sponsors = useStorySponsors();
@@ -271,15 +272,26 @@ export default function Story({ stats, onClose }) {
   const music = useRef(null);
   const [muted, setMuted] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem('story-muted') === '1');
   const [beat, setBeat] = useState(savedBeat);
-  const go = useCallback((i) => setCur(Math.max(0, Math.min(i, last))), [last]);
+  const go = useCallback((i) => {
+    setNav((prev) => {
+      const next = Math.max(0, Math.min(i, last));
+      if (next === prev.cur) return prev;
+      return { cur: next, dir: next > prev.cur ? 1 : -1 };
+    });
+  }, [last]);
 
   // Keyboard, scroll lock, focus, pause while the tab is hidden
   useEffect(() => {
     closeRef.current?.focus();
     document.body.style.overflow = 'hidden';
     const onKey = (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); setCur((c) => Math.min(c + 1, last)); }
-      if (e.key === 'ArrowLeft') setCur((c) => Math.max(c - 1, 0));
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        setNav((prev) => ({ cur: Math.min(prev.cur + 1, last), dir: 1 }));
+      }
+      if (e.key === 'ArrowLeft') {
+        setNav((prev) => ({ cur: Math.max(prev.cur - 1, 0), dir: -1 }));
+      }
       if (e.key === 'Escape') onClose();
     };
     const onVis = () => setPaused(document.hidden);
@@ -361,12 +373,14 @@ export default function Story({ stats, onClose }) {
             <button ref={closeRef} className="sy-x" onClick={onClose} aria-label="Close story">×</button>
           </div>
           <div className="sy-tap" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { press.current = null; setPaused(false); }} aria-hidden="true" />
-          <div key={cur} className="sy-slide" aria-live="polite">{body}</div>
+          <div key={cur} className={`sy-slide ${cur > 0 ? (dir >= 0 ? 'sy-3d-next' : 'sy-3d-prev') : 'sy-3d-in'}`} aria-live="polite">{body}</div>
           {cur >= 1 && cur <= 8 && <SlideSponsor key={`sp${cur}`} n={cur} list={sponsors} />}
           <div className="sy-grain" aria-hidden="true" />
         </>}
         {cur === last && (
-          <ShareStudio s={stats} onBack={() => go(cur - 1)} onReplay={() => go(0)} onClose={onClose} />
+          <div key={`share-${cur}`} className={`sy-share-3d ${dir >= 0 ? 'sy-3d-next' : 'sy-3d-prev'}`}>
+            <ShareStudio s={stats} onBack={() => go(cur - 1)} onReplay={() => go(0)} onClose={onClose} />
+          </div>
         )}
       </div>
     </section>,

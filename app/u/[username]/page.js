@@ -3,8 +3,11 @@ import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import Footer from '@/components/layout/Footer';
+import Grainient from '@/components/effects/Grainient';
+import ElectricBorder from '@/components/effects/ElectricBorder';
 import { cachedStats, parseYear, validLogin } from '@/lib/server';
 import { rateLimit } from '@/lib/guard';
+import { computeScore } from '@/lib/score';
 
 import { SITE } from '@/lib/site';
 
@@ -68,6 +71,7 @@ export default async function UserPage({ params, searchParams }) {
   const dow = s.calendarStart ? new Date(`${s.calendarStart}T00:00:00Z`).getUTCDay() : 0;
   const cells = [...Array(dow).fill(-1), ...s.calendar];
   const langs = s.topLanguages.slice(0, 5);
+  const score = computeScore(s);
   const storyUrl = `/?u=${user.login}&y=${year}`;
   const years = Array.from({ length: Math.min(4, THIS_YEAR - Math.max(2008, user.memberSince) + 1) }, (_, i) => THIS_YEAR - i);
 
@@ -87,21 +91,60 @@ export default async function UserPage({ params, searchParams }) {
   return (
     <Shell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <section className="dx-wrap u-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="u-avatar" src={user.avatarUrl} alt="" width={96} height={96} />
-        <p className="spn-eye"><i />GitHub Wrapped {year}</p>
-        <h1>{user.name || user.login}&apos;s {year} <span>in code.</span></h1>
-        <p className="u-lede">
-          <a href={`https://github.com/${user.login}`} rel="noopener noreferrer" target="_blank">@{user.login}</a> made <b>{fmt(totals.contributions)} contributions</b> on GitHub in {year}, across {s.activeDays} active days,
-          with a longest streak of <b>{streaks.longest.length} days</b>. {s.bestMonth} was the busiest month and {s.bestWeekday} the favourite day to ship.
-          {langs[0] && <> Most of the code was <b>{langs[0].name}</b>.</>}
-        </p>
-        <div className="u-ctas">
-          <a className="spn-btn" href={storyUrl}>▶ Watch the story</a>
-          <a className="spn-ghost" href="/">Make your own</a>
+      <section className="dx-wrap u-hero u-hero-grid">
+        <div className="u-hero-copy">
+          <p className="spn-eye"><i />GitHub Wrapped {year}</p>
+          <h1>{user.name || user.login}&apos;s {year} <span>in code.</span></h1>
+          <p className="u-lede">
+            <a href={`https://github.com/${user.login}`} rel="noopener noreferrer" target="_blank">@{user.login}</a> made <b>{fmt(totals.contributions)} contributions</b> on GitHub in {year}, across {s.activeDays} active days,
+            with a longest streak of <b>{streaks.longest.length} days</b>. {s.bestMonth} was the busiest month and {s.bestWeekday} the favourite day to ship.
+            {langs[0] && <> Most of the code was <b>{langs[0].name}</b>.</>}
+          </p>
+          <div className="u-ctas">
+            <a className="spn-btn" href={storyUrl}>▶ Watch the story</a>
+            <a className="spn-ghost" href="/">Make your own</a>
+          </div>
         </div>
-        <p className="u-arch"><b>{s.archetype.name}</b> · {s.archetype.blurb}</p>
+
+        <div className="u-spotlight">
+          <ElectricBorder color="#39D353" borderRadius={26} speed={0.8} chaos={0.35} strands={2}>
+            <div className="u-spot-card">
+              <div className="u-spot-top">
+                <div className="u-spot-who">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="u-avatar" src={user.avatarUrl} alt="" width={68} height={68} />
+                  <div>
+                    <b>@{user.login}</b>
+                    <small>On GitHub since {user.memberSince}</small>
+                  </div>
+                </div>
+                <div className="u-spot-score" title="Git Wrapped score">
+                  <b>{Math.round(score.total)}</b>
+                  <small>/100</small>
+                </div>
+              </div>
+
+              <div className="u-spot-arch">
+                <span>Archetype · {year}</span>
+                <b>{s.archetype.name}</b>
+                <p>{s.archetype.blurb}</p>
+              </div>
+
+              <div className="u-spot-pills">
+                <span>✦ {fmt(totals.contributions)} contribs</span>
+                <span>🔥 {streaks.longest.length}d streak</span>
+                {langs[0] && (
+                  <span>
+                    <i style={{ background: langs[0].color || '#39D353' }} />
+                    {langs[0].name}
+                  </span>
+                )}
+              </div>
+
+              <a className="u-spot-play" href={storyUrl}>▶ Replay full {year} story →</a>
+            </div>
+          </ElectricBorder>
+        </div>
       </section>
 
       <main className="dx-wrap u-main">
@@ -165,6 +208,23 @@ function Shell({ children }) {
   return (
     <>
       <div className="dx spn u-page">
+        <Grainient
+          colors={['#050505', '#0B1E13', '#144225', '#1F6B3B', '#39D353']}
+          angle={52}
+          flow={0.85}
+          silk={0.35}
+          grainAmount={0.07}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            height: '560px',
+            pointerEvents: 'none',
+            zIndex: 0,
+            opacity: 0.45,
+            maskImage: 'linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%)',
+          }}
+        />
         <header className="dx-wrap dx-nav">
           <a className="dx-brand" href="/">
             <span className="dx-logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="58%" height="58%" aria-hidden="true"><path d="M14 9 4 20l10 11M26 9l10 11-10 11" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
