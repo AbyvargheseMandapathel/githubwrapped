@@ -55,7 +55,7 @@ export async function GET(req) {
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: '#050505', color: '#F5F5F2' }}>
-        <div style={A(48, 48, { alignItems: 'center', gap: 14 })}><Mark size={48} /><div style={{ fontSize: 24, fontWeight: 900 }}>Git Wrapped</div></div>
+        <div style={A(48, 48, { alignItems: 'center', gap: 14 })}><Mark size={48} /><div style={{ fontSize: 24, fontWeight: 900 }}>YearInDiff</div></div>
         <div style={A(44, 140, { fontSize: 128, fontWeight: 900, letterSpacing: -7, lineHeight: 1 })}>My</div>
         <div style={A(44, 252, { fontSize: 128, fontWeight: 900, letterSpacing: -7, lineHeight: 1, color: GREEN })}>{String(s.year)}</div>
         <div style={A(50, 386, { fontSize: 17, color: '#8A8A86' })}>{`@${clip(s.user.login, 30)}`}</div>

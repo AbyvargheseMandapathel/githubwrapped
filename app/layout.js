@@ -10,18 +10,18 @@ const hand = Caveat({ subsets: ['latin'], weight: ['700'], variable: '--font-han
 
 import { SITE } from '@/lib/site';
 const YEAR = new Date().getFullYear();
-const DESCRIPTION = `Your GitHub Wrapped ${YEAR}: replay your year in code as a story (commits, streaks, top languages, best day) and get a free card to share on Instagram, X and LinkedIn.`;
+const DESCRIPTION = `YearInDiff is an unofficial GitHub Wrapped ${YEAR}. Replay your commits, streaks and top languages as a story, then share a free card. No login.`;
 
 export const metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `GitHub Wrapped ${YEAR}: your year in code · Git Wrapped`, template: '%s · Git Wrapped' },
+  title: { default: `GitHub Wrapped ${YEAR}: your year in code · YearInDiff`, template: '%s · YearInDiff' },
   description: DESCRIPTION,
-  applicationName: 'Git Wrapped',
+  applicationName: 'YearInDiff',
   keywords: ['GitHub wrapped', `GitHub wrapped ${YEAR}`, 'git wrapped', 'GitHub year in review', 'GitHub stats', 'developer year in review', 'contribution graph', 'GitHub unwrapped', 'GitHub recap', 'coding stats card'],
   category: 'technology',
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
-  openGraph: { type: 'website', siteName: 'Git Wrapped', title: 'Git Wrapped: your year in code', description: DESCRIPTION, url: '/' },
-  twitter: { card: 'summary_large_image', title: 'Git Wrapped: your year in code', description: DESCRIPTION, creator: '@abyvarghese2000' },
+  openGraph: { type: 'website', siteName: 'YearInDiff', title: `YearInDiff: GitHub Wrapped ${YEAR}`, description: DESCRIPTION, url: '/' },
+  twitter: { card: 'summary_large_image', title: `YearInDiff: GitHub Wrapped ${YEAR}`, description: DESCRIPTION, creator: '@abyvarghese2000' },
   alternates: { canonical: '/' },
 };
 

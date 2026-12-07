@@ -174,7 +174,7 @@ function Terminal({ s }) {
   return (
     <div className="sc sc-term">
       <div className="t-bar"><i /><i /><i /><span>~/{s.user.login}</span></div>
-      <p className="t-cmd"><em>$</em> git wrapped --user {s.user.login} --year {s.year}</p>
+      <p className="t-cmd"><em>$</em> yearindiff --user {s.user.login} --year {s.year}</p>
       <p className="t-ok">✓ fetched {s.daysInRange} days of activity</p>
       <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <p className="t-arch">archetype <b>&quot;{s.archetype.name}&quot;</b></p>
@@ -244,7 +244,7 @@ function Collage({ s }) {
       <span className="cl-sun" />
       <svg className="cl-star" viewBox="0 0 40 40"><path d="M20 4l4.5 10.5L36 16l-8.5 8 2.5 12L20 30l-10 6 2.5-12L4 16l11.5-1.5z" /></svg>
 
-      <header className="cl-brand"><span className="cl-logo">&lt;/&gt;</span>Git Wrapped <em>{s.year}</em></header>
+      <header className="cl-brand"><span className="cl-logo">&lt;/&gt;</span>YearInDiff <em>{s.year}</em></header>
 
       <div className="cl-hero">
         <div className="cl-polaroid">
@@ -349,7 +349,7 @@ function Poster({ s }) {
   return (
     <div className="sc sc-poster">
       <header className="ps-head">
-        <span className="ps-brand"><GhIcon />Git Wrapped</span>
+        <span className="ps-brand"><GhIcon />YearInDiff</span>
         <em className="ps-yr">{s.year}</em>
       </header>
 
@@ -705,7 +705,7 @@ function Cyber({ s }) {
         <span>~/wrapped — zsh</span>
       </div>
       <div className="cy-cb">
-        <div className="cy-cmd"><b>$</b> git wrapped --user @{s.user.login} --year {s.year}</div>
+        <div className="cy-cmd"><b>$</b> yearindiff --user @{s.user.login} --year {s.year}</div>
         <h2>Wrapped {s.year}</h2>
         <div className="cy-rings">
           <div className="cy-ring" style={{ background: `conic-gradient(var(--acc, #3ff2c6) 0 ${ringPct}%, #1b2650 0)` }}>

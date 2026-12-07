@@ -29,6 +29,7 @@ export default async function sitemap() {
     { url: `${site}/leaderboard`, lastModified: now, changeFrequency: 'hourly', priority: 0.8 },
     { url: `${site}/wall`, lastModified: now, changeFrequency: 'hourly', priority: 0.6 },
     { url: `${site}/examples`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${site}/github-wrapped-2026`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
   ];
   try {
     for (const p of await profiles()) {

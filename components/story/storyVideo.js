@@ -167,7 +167,7 @@ function scenes(s) {
       g.restore(); g.textAlign = 'left';
     }],
     ['lime', 'The score', ({ g, k, pal, p }) => {
-      lead(g, 'Your Git Wrapped score', pal, p);
+      lead(g, 'Your YearInDiff score', pal, p);
       mega(g, fmt(total * easeOut(k * 1.4)), pal, p, '/100');
     }],
   ];

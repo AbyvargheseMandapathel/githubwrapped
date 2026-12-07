@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: 'Git Wrapped',
-    short_name: 'Git Wrapped',
+    name: 'YearInDiff',
+    short_name: 'YearInDiff',
     description: 'Your GitHub year, replayed as a story.',
     start_url: '/',
     display: 'standalone',

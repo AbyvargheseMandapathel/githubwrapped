@@ -8,10 +8,10 @@ import { dollars, publicSlots } from '@/lib/slots';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: { absolute: 'Sponsor Git Wrapped' },
+  title: { absolute: 'Sponsor YearInDiff' },
   description: 'Eight story slides, one sponsor each. Put your dev tool in front of every developer who replays their year on GitHub.',
   alternates: { canonical: '/sponsor' },
-  openGraph: { title: 'Sponsor Git Wrapped', url: '/sponsor' },
+  openGraph: { title: 'Sponsor YearInDiff', url: '/sponsor' },
 };
 
 const YEAR = new Date().getFullYear();
@@ -19,7 +19,7 @@ const fmt = (n) => n.toLocaleString('en-US');
 
 
 const FAQ = [
-  ['Who sees my brand?', 'Developers who open Git Wrapped to replay their GitHub year, plus everyone who clicks the links they share. Most visits cluster in December and January.'],
+  ['Who sees my brand?', 'Developers who open YearInDiff to replay their GitHub year, plus everyone who clicks the links they share. Most visits cluster in December and January.'],
   ['Do you track visitors or sell data?', 'We never sell data and there are no ad trackers. We count visits with self-hosted, cookieless analytics (Umami). Your sponsor link is a plain link, so add your own UTM tags if you want to measure clicks.'],
   ['How many slots are there?', 'Eight, one per story slide, and never more. When all eight are sold, the season is sold out.'],
   ['How long does a sponsorship run?', 'One payment covers the whole season (the calendar year). Slots open again for the next season.'],
@@ -61,7 +61,7 @@ export default async function SponsorPage({ searchParams }) {
           {failed && <p className="spn-paid spn-failed">The payment didn&apos;t go through ({status.replace(/[^a-z_]/gi, '')}), so nothing was charged and slide {String(paid).padStart(2, '0')} is free again. You can try again below.</p>}
           {paid && !failed && <p className="spn-paid">Payment received for slide {String(paid).padStart(2, '0')}. Thank you! Your slot is booked. If we haven't spoken on X yet, message us there (@abyvarghese2000) so we can get your card live.</p>}
           <h1>Be part of<br />every dev&apos;s <span>year.</span></h1>
-          <p className="spn-lede">Git Wrapped turns a developer&apos;s GitHub year into a story they share. Sponsors sit right next to that moment, in front of an audience that builds things.</p>
+          <p className="spn-lede">YearInDiff turns a developer&apos;s GitHub year into a story they share. Sponsors sit right next to that moment, in front of an audience that builds things.</p>
           <div className="spn-ctas">
             <a className="spn-btn" href="#slots" data-ml-goal="pricing_cta">{left ? `Claim a slide · ${price} + tax` : 'Sold out'}</a>
             <a className="spn-ghost" href="#slots">See the 8 slots</a>

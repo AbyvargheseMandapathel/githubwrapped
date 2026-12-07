@@ -6,6 +6,7 @@ import OnlineNow from '@/components/ui/OnlineNow';
 import HeadToHead from '@/components/sections/HeadToHead';
 // import Leaderboard from '@/components/sections/Leaderboard';
 import Footer from '@/components/layout/Footer';
+import GuideText from '@/components/sections/GuideText';
 import Sponsors, { AnnouncementBar } from '@/components/sections/Sponsors';
 import { SITE } from '@/lib/site';
 
@@ -28,7 +29,8 @@ export async function generateMetadata({ searchParams }) {
   const y = /^\d{4}$/.test(q?.y || '') ? q.y : String(new Date().getFullYear());
   const image = `/api/og?username=${u}&year=${y}`;
   return {
-    title: { absolute: `@${u}'s ${y} on GitHub · Git Wrapped` },
+    title: { absolute: `@${u}'s ${y} on GitHub · YearInDiff` },
+    alternates: { canonical: `/u/${u}${y === String(new Date().getFullYear()) ? '' : `?y=${y}`}` },
     description: `See @${u}'s ${y} in code: contributions, streaks, languages and their developer archetype.`,
     openGraph: { images: [{ url: image, width: 1200, height: 630 }] },
     twitter: { card: 'summary_large_image', images: [image] },
@@ -40,16 +42,18 @@ const JSON_LD = {
   '@graph': [
     {
       '@type': 'WebSite',
-      name: 'Git Wrapped',
+      name: 'YearInDiff',
+      alternateName: `YearInDiff – GitHub Wrapped ${new Date().getFullYear()}`,
       url: SITE,
     },
     {
       '@type': 'WebApplication',
-      name: 'Git Wrapped',
+      name: 'YearInDiff',
+      alternateName: `YearInDiff – GitHub Wrapped ${new Date().getFullYear()}`,
       url: SITE,
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',
-      description: 'Turn your GitHub activity into a shareable year-in-review: commits, streaks, languages, projects and your developer archetype.',
+      description: 'Unofficial GitHub Wrapped. Turn your GitHub activity into a shareable year-in-review: commits, streaks, languages, projects and your developer archetype.',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       isAccessibleForFree: true,
     },
@@ -82,6 +86,7 @@ export default function Page() {
         <Wall />
         <Featured />
         <HeadToHead />
+        <GuideText />
         {/* <Leaderboard /> */}
       </main>
       {/* Live visitor count, pinned to the bottom-right corner */}

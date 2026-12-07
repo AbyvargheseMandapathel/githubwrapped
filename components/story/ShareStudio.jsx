@@ -72,13 +72,13 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   useEffect(() => setOrigin(location.origin), []);
   const ghProfile = `https://github.com/${s.user.login}`;
-  const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} Get yours at gitwrapped.site:`;
+  const text = `My GitHub Wrapped ${s.year}: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} Get yours (unofficial) on YearInDiff:`;
   const links = [
     ['X', `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`],
     ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`],
     ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
     ['WhatsApp', `https://wa.me/?text=${enc(`${text} ${url}`)}`],
-    ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(text.replace(/ Get yours at gitwrapped.site:$/, ''))}`],
+    ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(text.replace(/ Get yours \(unofficial\) on YearInDiff:$/, ''))}`],
     ['Threads', `https://www.threads.net/intent/post?text=${enc(`${text} ${url}`)}`],
   ];
   const themeQ = theme === 'bento' ? '' : `&theme=${theme}`;
@@ -97,7 +97,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   // The share card: a 1200x630 PNG of the year (also the link preview image).
   const png = `/api/og?username=${s.user.login}&year=${s.year}`;
   const svgUrl = `/api/card.svg?username=${s.user.login}&year=${s.year}${themeQ}`;
-  const fileName = `${s.user.login}-git-wrapped-${s.year}.png`;
+  const fileName = `${s.user.login}-yearindiff-${s.year}.png`;
   // The share image is the same design as the GitHub embed card: rasterize the SVG to a PNG,
   // falling back to the server-made PNG if the browser can't.
   const cardBlob = async () => {
@@ -168,7 +168,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}><span aria-hidden="true">↗</span>Share image</button>
           <button type="button" className="vs-btn" onClick={download}><span aria-hidden="true">↓</span>Download PNG</button>
           {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(); }}><span aria-hidden="true">▶</span>Download video</button>}
-          <button type="button" className="vs-btn" onClick={() => copy(`See my ${s.year} Git Wrapped: ${url}\nGet yours at gitwrapped.site`, 'Link copied')}><span aria-hidden="true">⧉</span>Copy link</button>
+          <button type="button" className="vs-btn" onClick={() => copy(`See my GitHub Wrapped ${s.year} on YearInDiff: ${url}`, 'Link copied')}><span aria-hidden="true">⧉</span>Copy link</button>
         </div>
 
         <p className="sh-label">Post your link</p>
@@ -176,7 +176,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           {links.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name}</a>)}
         </div>
         <div className="sh-row">
-          <button className="sh-main" onClick={() => copy(`See my ${s.year} Git Wrapped: ${url}\nGet yours at gitwrapped.site`, 'Link copied')}>Copy link</button>
+          <button className="sh-main" onClick={() => copy(`See my GitHub Wrapped ${s.year} on YearInDiff: ${url}`, 'Link copied')}>Copy link</button>
           {canNative && <button className="sh-more" onClick={onMore} aria-label="More sharing options">More…</button>}
         </div>
         <p className="sh-hint">The link opens your Wrapped story.</p>
@@ -239,7 +239,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
   const flash = (t) => { setNote(t); setTimeout(() => setNote(''), 2500); };
   // Shares point at the indexable profile page, so every share is also a link Google can follow.
   const shareUrl = () => `${location.origin}/u/${s.user.login}${s.year === new Date().getFullYear() ? '' : `?y=${s.year}`}`;
-  const fileName = `git-wrapped-${s.user.login}-${s.year}-${STYLES[style].toLowerCase()}.png`;
+  const fileName = `yearindiff-${s.user.login}-${s.year}-${STYLES[style].toLowerCase()}.png`;
 
   async function render() {
     const node = cardRefs.current[style];
@@ -307,10 +307,10 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     g.drawImage(img, x, y, w, h); g.restore();
     g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = '700 40px system-ui, -apple-system, Segoe UI, sans-serif';
-    g.fillText('Get yours at', W / 2, y + h + 90);
+    g.fillText('See my year at', W / 2, y + h + 90);
     g.fillStyle = accent;
     g.font = '800 52px system-ui, -apple-system, Segoe UI, sans-serif';
-    g.fillText('gitwrapped.site', W / 2, y + h + 150);
+    g.fillText(`gitwrapped.site/u/${s.user.login}`, W / 2, y + h + 150, W - 120);
     g.fillStyle = 'rgba(255,255,255,.7)';
     g.font = '700 36px system-ui, -apple-system, Segoe UI, sans-serif';
     g.fillText(hashtag(s.year), W / 2, y + h + 205);
@@ -351,7 +351,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     try {
       const cardSrc = await render().catch(() => null);
       const { blob, ext } = await recordStoryVideo({ s: sr, cardSrc, accent, withMusic, short, signal: ctrl.signal, onProgress: (v) => setVideo(v) });
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `git-wrapped-${s.user.login}-${s.year}${short ? '-story' : ''}${withMusic ? '' : '-no-music'}.${ext}` });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `yearindiff-${s.user.login}-${s.year}${short ? '-story' : ''}${withMusic ? '' : '-no-music'}.${ext}` });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       flash('Video saved. Post it as a Reel, Story or Short.');
@@ -367,7 +367,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     try {
       const blob = toBlob(await render());
       const file = new File([blob], fileName, { type: 'image/png' });
-      const text = `My ${s.year} in code. ${hashtag(s.year)} Get yours at gitwrapped.site`;
+      const text = `My GitHub Wrapped ${s.year}. ${hashtag(s.year)} Get yours (unofficial) on YearInDiff: gitwrapped.site`;
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url: shareUrl() });
       else await navigator.share({ text, url: shareUrl() });
       window.minilytics?.('goal', 'share_image', { from: 'studio' });

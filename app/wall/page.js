@@ -7,7 +7,7 @@ export const metadata = {
   title: `Live Wall: developers unwrapping ${new Date().getFullYear()}`,
   description: 'A real-time wall of developers looking back on their year in code. Click anyone to see their card.',
   alternates: { canonical: '/wall' },
-  openGraph: { title: 'Live Wall · Git Wrapped', url: '/wall' },
+  openGraph: { title: 'Live Wall · YearInDiff', url: '/wall' },
 };
 
 

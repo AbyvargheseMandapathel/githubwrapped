@@ -55,7 +55,7 @@ export async function GET(req) {
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: '44px 56px', background: '#050505', color: '#F5F5F2' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, fontWeight: 800 }}><Mark size={38} />Git Wrapped</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, fontWeight: 800 }}><Mark size={38} />YearInDiff</div>
           <div style={{ display: 'flex', fontSize: 18, letterSpacing: 4, color: '#8A8A86' }}>{`HEAD TO HEAD · ${year}`}</div>
         </div>
 

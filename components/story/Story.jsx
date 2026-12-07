@@ -110,7 +110,7 @@ function ScoreSlide({ s }) {
   const top = rank && rank.count > 1 ? Math.max(1, Math.ceil((rank.rank / rank.count) * 100)) : null;
   return (
     <>
-      <p className="sy-lead in">Your Git Wrapped score</p>
+      <p className="sy-lead in">Your YearInDiff score</p>
       <Mega n={Math.round(total)} unit="/100" />
       <div className="sy-chips in">
         {rank === undefined && <span>Finding your rank…</span>}
@@ -141,7 +141,7 @@ function slides(s) {
 
   return [
     ['ink', <>
-      <p className="sy-brand in">Git Wrapped <span>{s.year}</span></p>
+      <p className="sy-brand in">YearInDiff <span>{s.year}</span></p>
       <div className="sy-polaroid in">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={s.user.avatarUrl} alt="" />

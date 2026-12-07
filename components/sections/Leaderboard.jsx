@@ -11,7 +11,7 @@ const YEAR = new Date().getFullYear();
 const REPO = 'https://github.com/AbyvargheseMandapathel/githubwrapped';
 const removeUrl = (login) => `${REPO}/issues/new?${new URLSearchParams({
   title: `Remove @${login || 'me'} from the leaderboard`,
-  body: `Please remove ${login ? `@${login}` : 'my account'} from the Git Wrapped leaderboard.\n\n(Open this issue from that GitHub account so we can confirm it is you.)`,
+  body: `Please remove ${login ? `@${login}` : 'my account'} from the YearInDiff leaderboard.\n\n(Open this issue from that GitHub account so we can confirm it is you.)`,
   labels: 'leaderboard-removal',
 })}`;
 

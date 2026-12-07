@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { GREEN, Mark, OG_SIZE } from '@/lib/og';
 
-export const alt = 'Sponsor Git Wrapped: 8 story slides, one sponsor each';
+export const alt = 'Sponsor YearInDiff: 8 story slides, one sponsor each';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
@@ -13,7 +13,7 @@ export default function Image() {
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 64, background: '#050505', color: '#F5F5F2' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <Mark />
-          <div style={{ fontSize: 34, fontWeight: 800 }}>Git Wrapped</div>
+          <div style={{ fontSize: 34, fontWeight: 800 }}>YearInDiff</div>
           <div style={{ marginLeft: 'auto', padding: '10px 20px', borderRadius: 999, background: GREEN, color: '#000', fontSize: 24, fontWeight: 800 }}>{`Sponsorship · ${year}`}</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>

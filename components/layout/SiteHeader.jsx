@@ -23,7 +23,7 @@ export default function SiteHeader({ links = [], back = 'Back to Wrapped', actio
     <header className="dx-wrap dx-nav" style={style}>
       <a className="dx-brand" href="/">
         <Logo />
-        Git Wrapped <small>{YEAR}</small>
+        YearInDiff <small>{YEAR}</small>
       </a>
       <nav className="dx-links">
         {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}

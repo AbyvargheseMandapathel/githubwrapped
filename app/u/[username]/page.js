@@ -43,7 +43,7 @@ export async function generateMetadata({ params, searchParams }) {
   const { s } = await load(username, year);
   if (!s) return { title: 'Developer not found', robots: { index: false } };
   const who = s.user.name && s.user.name !== s.user.login ? `${s.user.name} (@${s.user.login})` : `@${s.user.login}`;
-  const title = `${who}: GitHub Wrapped ${year}`;
+  const title = `@${s.user.login}'s GitHub Wrapped ${year}: ${fmt(s.totals.contributions)} contributions, ${s.streaks.longest.length}-day streak`;
   const description = `${who} made ${fmt(s.totals.contributions)} contributions on GitHub in ${year}: ${fmt(s.totals.commits)} commits, a ${s.streaks.longest.length}-day streak${s.topLanguages[0] ? `, mostly ${s.topLanguages[0].name}` : ''}. Developer archetype: ${s.archetype.name}.`;
   const path = `/u/${s.user.login}${year === THIS_YEAR ? '' : `?y=${year}`}`;
   const image = `/api/og?username=${s.user.login}&year=${year}`;
@@ -118,7 +118,7 @@ export default async function UserPage({ params, searchParams }) {
                     <small>On GitHub since {user.memberSince}</small>
                   </div>
                 </div>
-                <div className="u-spot-score" title="Git Wrapped score">
+                <div className="u-spot-score" title="YearInDiff score">
                   <b>{Math.round(score.total)}</b>
                   <small>/100</small>
                 </div>
@@ -191,7 +191,7 @@ export default async function UserPage({ params, searchParams }) {
           <h2>Add this card to your README</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/card.svg?username=${user.login}&year=${year}`} alt={`${user.login}'s GitHub Wrapped ${year} card`} width={1200} height={630} loading="lazy" />
-          <code>{`[![GitHub Wrapped ${year}](${siteUrl()}/api/card.svg?username=${user.login}&year=${year})](${siteUrl()}/u/${user.login})`}</code>
+          <code>{`[![GitHub Wrapped ${year}](${siteUrl()}/api/card.svg?username=${user.login}&year=${year})](${siteUrl()}/u/${user.login}${year === THIS_YEAR ? '' : `?y=${year}`})`}</code>
         </section>
 
         {years.length > 1 && (
@@ -228,7 +228,7 @@ function Shell({ children }) {
         <header className="dx-wrap dx-nav">
           <a className="dx-brand" href="/">
             <span className="dx-logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="58%" height="58%" aria-hidden="true"><path d="M14 9 4 20l10 11M26 9l10 11-10 11" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-            Git Wrapped <small>{THIS_YEAR}</small>
+            YearInDiff <small>{THIS_YEAR}</small>
           </a>
           <div className="dx-navr">
             <ThemeToggle />

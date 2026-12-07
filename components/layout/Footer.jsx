@@ -12,7 +12,7 @@ export default async function Footer() {
       <div className="dx-wrap">
         <div className="fx-main">
           <div className="fx-brand">
-            <a className="ft-logo" href="/"><span><svg viewBox="0 0 40 40" width="58%" height="58%" aria-hidden="true"><path d="M14 9 4 20l10 11M26 9l10 11-10 11" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>Git Wrapped</a>
+            <a className="ft-logo" href="/"><span><svg viewBox="0 0 40 40" width="58%" height="58%" aria-hidden="true"><path d="M14 9 4 20l10 11M26 9l10 11-10 11" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg></span>YearInDiff</a>
             <p className="fx-tag">Your year on GitHub, wrapped into a story and a card worth sharing. Free and open source.</p>
             <div className="fx-btns">
               <a className="fx-star" href={REPO} {...ext}>★ Star on GitHub</a>
@@ -26,6 +26,7 @@ export default async function Footer() {
               <a href="/#wall">Live wall</a>
               <a href="/leaderboard">Leaderboard</a>
               <a href="/examples">Examples</a>
+              <a href="/github-wrapped-2026">GitHub Wrapped 2026 guide</a>
               <a href="/#compare">Head to head</a>
             </div>
             <div className="fx-col">
@@ -67,7 +68,7 @@ export default async function Footer() {
         </div>
 
         <div className="fx-bottom">
-          <span>© {YEAR} Git Wrapped · Not affiliated with GitHub.</span>
+          <span>© {YEAR} YearInDiff is an unofficial project, not affiliated with or endorsed by GitHub.</span>
           <a href="#top">Back to top ↑</a>
         </div>
       </div>

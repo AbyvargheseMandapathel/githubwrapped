@@ -6,7 +6,7 @@ export const metadata = {
   title: 'GitHub Wrapped card templates and examples',
   description: 'See GitHub Wrapped cards for well-known developers like Linus Torvalds, Evan Wallace and Rich Harris, in every style. Make yours free from your public GitHub activity.',
   alternates: { canonical: '/examples' },
-  openGraph: { title: 'GitHub Wrapped card templates and examples · Git Wrapped', url: '/examples' },
+  openGraph: { title: 'GitHub Wrapped card templates and examples · YearInDiff', url: '/examples' },
 };
 
 

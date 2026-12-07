@@ -13007,3 +13007,17 @@ html {
 .sh-toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 32px);padding:10px 18px;border-radius:999px;background:#111;color:#fff;font:700 14px var(--hero,inherit);box-shadow:0 10px 30px -8px rgba(0,0,0,.6);animation:sh-toast-in .22s both;pointer-events:none}
 .sh-toast::before{content:"✓ ";color:#39D353}
 @keyframes sh-toast-in{from{opacity:0;transform:translate(-50%,-8px)}}
+
+/* /github-wrapped-2026 guide: sits on the profile page's cards */
+.gd-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.gd-form input[name="u"] { flex: 1 1 220px; max-width: 320px; padding: 12px 16px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; }
+.gd-form button { border: 0; cursor: pointer; }
+.gd-text { line-height: 1.65; }
+.gd-text ol, .gd-text ul { padding-left: 20px; }
+.gd-text li { margin: 8px 0; }
+.gd-text h3 { margin: 20px 0 4px; font-size: 1.05rem; }
+.gd-text p { margin: 6px 0; }
+.gd-text a { text-decoration: underline; }
+.gd-text h2, .u-embed h2 { max-width: none; text-wrap: wrap; }
+.gd-home { padding-block: 48px; }
+.gd-home code { overflow-wrap: anywhere; white-space: pre-wrap; }
