@@ -72,13 +72,13 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   useEffect(() => setOrigin(location.origin), []);
   const ghProfile = `https://github.com/${s.user.login}`;
-  const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} (${ghProfile}) Get yours:`;
+  const text = `My ${s.year} on GitHub: ${s.totals.contributions.toLocaleString('en-US')} contributions, a ${s.streaks.longest.length}-day streak. I'm ${s.archetype.name}.${s.rank ? ` #${s.rank} on the leaderboard.` : ''} ${hashtag(s.year)} Get yours at gitwrapped.site:`;
   const links = [
     ['X', `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`],
     ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`],
     ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
     ['WhatsApp', `https://wa.me/?text=${enc(`${text} ${url}`)}`],
-    ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(text.replace(/ Get yours:$/, ''))}`],
+    ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(text.replace(/ Get yours at gitwrapped.site:$/, ''))}`],
     ['Threads', `https://www.threads.net/intent/post?text=${enc(`${text} ${url}`)}`],
   ];
   const themeQ = theme === 'bento' ? '' : `&theme=${theme}`;
@@ -168,7 +168,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}><span aria-hidden="true">↗</span>Share image</button>
           <button type="button" className="vs-btn" onClick={download}><span aria-hidden="true">↓</span>Download PNG</button>
           {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(); }}><span aria-hidden="true">▶</span>Download video</button>}
-          <button type="button" className="vs-btn" onClick={() => copy(url, 'Link copied')}><span aria-hidden="true">⧉</span>Copy link</button>
+          <button type="button" className="vs-btn" onClick={() => copy(`See my ${s.year} Git Wrapped: ${url}\nGet yours at gitwrapped.site`, 'Link copied')}><span aria-hidden="true">⧉</span>Copy link</button>
         </div>
 
         <p className="sh-label">Post your link</p>
@@ -176,7 +176,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           {links.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name}</a>)}
         </div>
         <div className="sh-row">
-          <button className="sh-main" onClick={() => copy(url, 'Link copied')}>Copy link</button>
+          <button className="sh-main" onClick={() => copy(`See my ${s.year} Git Wrapped: ${url}\nGet yours at gitwrapped.site`, 'Link copied')}>Copy link</button>
           {canNative && <button className="sh-more" onClick={onMore} aria-label="More sharing options">More…</button>}
         </div>
         <p className="sh-hint">The link opens your Wrapped story.</p>
