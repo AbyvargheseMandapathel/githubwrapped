@@ -17,6 +17,7 @@ export default async function Footer() {
             <div className="fx-btns">
               <a className="fx-star" href={REPO} {...ext}>★ Star on GitHub</a>
               <a className="fx-star fx-req" href={FEATURE} {...ext}>💡 Request a feature</a>
+              <a className="fx-star" href="https://www.buymeacoffee.com/esportsdaily" {...ext}>☕ Buy me a coffee</a>
             </div>
           </div>
 

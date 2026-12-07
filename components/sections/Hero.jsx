@@ -153,7 +153,16 @@ export default function Hero() {
           )}
         </div>
 
-        <YearGrid year={year} />
+        <div className="dx-side">
+          <YearGrid year={year} />
+          <div className="dx-badges">
+            <a href="https://www.producthunt.com/products/gitwrapped-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-gitwrapped-2" target="_blank" rel="noopener noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="GitWrapped - Your GitHub year, replayed as a shareable story | Product Hunt" width="167" height="36" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348197&theme=light&t=1796663604262" />
+            </a>
+            <a className="dx-coffee" href="https://www.buymeacoffee.com/esportsdaily" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
+          </div>
+        </div>
       </section>
 
       {stats && <Story stats={stats} onClose={close} />}

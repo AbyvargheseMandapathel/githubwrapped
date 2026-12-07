@@ -13021,3 +13021,46 @@ html {
 .gd-text h2, .u-embed h2 { max-width: none; text-wrap: wrap; }
 .gd-home { padding-block: 48px; }
 .gd-home code { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* Hero: Product Hunt badge and Buy me a coffee */
+.dx-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.dx-badges img {
+  display: block;
+}
+
+.dx-coffee {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #39D353;
+  color: #06210F;
+  font: 700 12px var(--hero);
+  text-decoration: none;
+}
+
+.dx-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.dx-side .yg {
+  align-self: flex-end;
+}
+
+@media (max-width: 560px) {
+  .dx-side .yg {
+    align-self: stretch;
+  }
+}
