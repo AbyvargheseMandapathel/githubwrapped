@@ -17,7 +17,7 @@ export async function GET(req) {
     if (!featured) markPending(username);
     const stats = await cachedStats(username, year);
     if (!featured) await Promise.all([recordUnwrap(stats), recordScore(stats)]);
-    return Response.json(stats, { headers: cacheHeaders(year) });
+    return Response.json(stats, { headers: cacheHeaders() });
   } catch (err) {
     return errorResponse(err);
   } finally {
