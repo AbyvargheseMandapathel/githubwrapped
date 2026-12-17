@@ -167,7 +167,7 @@ export default function HeadToHead() {
   }
 
   const shareUrl = () => `${location.origin}/?vs=${res.a.user.login},${res.b.user.login}#compare`;
-  const shareText = () => `${duel?.verdict || `@${res.a.user.login} vs @${res.b.user.login}`} on GitHub in ${YEAR}. Who wins your matchup? ${hashtag(YEAR)}`;
+  const shareText = () => `Year-End Dev Battle: ${duel?.verdict || `@${res.a.user.login} vs @${res.b.user.login}`} on GitHub in ${YEAR}. Who wins your matchup? ${hashtag(YEAR)}`;
   const cardUrl = () => `/api/vs?a=${res.a.user.login}&b=${res.b.user.login}&year=${YEAR}`;
 
   // Render the share image now, so it is cached before X / WhatsApp come to fetch it.
@@ -243,7 +243,7 @@ export default function HeadToHead() {
         }}
       />
       <div className="dx-wrap yv-wrap">
-        <div className="yv-eb">HEAD TO HEAD</div>
+        <div className="yv-eb">HEAD TO HEAD · YEAR-END DEV BATTLE (DEC 17–31)</div>
         <h2 className="yv-h">You vs<br /><em>a friend.</em></h2>
         <p className="yv-lead">Six rounds of {YEAR}, side by side. Pick two usernames and let the numbers fight.</p>
 

@@ -6,12 +6,22 @@ import { toPng } from 'html-to-image';
 import { fmt } from '@/utils/format';
 import { ACCENTS, CARDS, HEATS, STYLES, avatar } from '@/components/story/cards';
 import { getStats } from '@/utils/api';
-import { hashtag } from '@/lib/site';
+import { hashtag, TRENDING_DEV_TOOLS_UTM } from '@/lib/site';
 import { recordStoryVideo, videoSupport } from '@/components/story/storyVideo';
 
 /* ---------- Compare (vs last year / vs a friend) ---------- */
 
 function Compare({ a, b, mode, onClose }) {
+  const [battleCopied, setBattleCopied] = useState(false);
+  const copyBattle = async () => {
+    try {
+      const battleUrl = `${location.origin}/?vs=${a.user.login},${b.user.login}#compare`;
+      await navigator.clipboard.writeText(battleUrl);
+      setBattleCopied(true);
+      window.minilytics?.('goal', 'copy_battle_link', { from: 'studio' });
+      setTimeout(() => setBattleCopied(false), 2200);
+    } catch { /* ignore */ }
+  };
   const rows = [
     ['Contributions', a.totals.contributions, b.totals.contributions],
     ['Commits', a.totals.commits, b.totals.commits],
@@ -36,6 +46,13 @@ function Compare({ a, b, mode, onClose }) {
         <div>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={avatar(b)} alt="" /><b>{rightLabel}</b></div>
       </div>
       <p className="cmp-verdict">{verdict}</p>
+      {mode === 'friend' && (
+        <div className="cmp-actions">
+          <button type="button" className="cmp-share" onClick={copyBattle}>
+            {battleCopied ? '✓ Battle link copied' : '⚔️ Copy Year-End Battle link'}
+          </button>
+        </div>
+      )}
       <ul>
         {rows.map(([k, x, y]) => {
           const m = Math.max(1, x, y);
@@ -63,7 +80,7 @@ const SHARE_THEMES = [
   { id: 'cyber', name: 'Cyber', c: '#22D3EE' },
   { id: 'paper', name: 'Paper', c: '#F4F1EA' },
 ];
-function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
+function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, onBattle, flash }) {
   const [origin, setOrigin] = useState('');
   const [theme, setTheme] = useState('bento');
   const [toast, setToast] = useState('');
@@ -142,6 +159,17 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="vs-card" src={svgUrl} alt={`${s.user.login}'s ${s.year} share card`} width={1200} height={630} />
+        <a
+          className="sh-sponsor-strip"
+          href={TRENDING_DEV_TOOLS_UTM('share_sheet')}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => window.minilytics?.('goal', 'sponsor_strip_click', { from: 'share_sheet' })}
+        >
+          <span className="st-sp-badge">SPONSOR</span>
+          <span>Discover AI &amp; dev tools on <b>TrendingDevTools</b></span>
+          <span aria-hidden="true">↗</span>
+        </a>
         <div className="sh-themes" role="group" aria-label="Card design">
           {SHARE_THEMES.map((t) => (
             <button
@@ -168,6 +196,7 @@ function ShareSheet({ s, url, onClose, onMore, onStory, onVideo, flash }) {
           <button type="button" className={`vs-btn${onStory ? '' : ' main'}`} onClick={shareImage}><span aria-hidden="true">↗</span>Share image</button>
           <button type="button" className="vs-btn" onClick={download}><span aria-hidden="true">↓</span>Download PNG</button>
           {onVideo && <button type="button" className="vs-btn" onClick={() => { onClose(); onVideo(); }}><span aria-hidden="true">▶</span>Download video</button>}
+          {onBattle && <button type="button" className="vs-btn" onClick={() => { onClose(); onBattle(); }}><span aria-hidden="true">⚔️</span>Year-End Dev Battle</button>}
           <button type="button" className="vs-btn" onClick={() => copy(`See my GitHub Wrapped ${s.year} on YearInDiff: ${url}`, 'Link copied')}><span aria-hidden="true">⧉</span>Copy link</button>
         </div>
 
@@ -314,6 +343,9 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
     g.fillStyle = 'rgba(255,255,255,.7)';
     g.font = '700 36px system-ui, -apple-system, Segoe UI, sans-serif';
     g.fillText(hashtag(s.year), W / 2, y + h + 205);
+    g.fillStyle = 'rgba(255,255,255,.5)';
+    g.font = '600 24px system-ui, -apple-system, Segoe UI, sans-serif';
+    g.fillText('Sponsored by TrendingDevTools · trendingdevtools.online', W / 2, y + h + 252, W - 120);
     const b = await new Promise((r) => c.toBlob(r, 'image/png'));
     if (!b) throw new Error('story render failed');
     return b;
@@ -401,7 +433,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
           const Card = CARDS[name];
           return (
             <div className={`st-slide ${i === style ? 'on' : ''}`} key={name} onClick={() => i !== style && goStyle(i)}>
-              <Fit><div className="st-card" ref={(el) => { cardRefs.current[i] = el; }}><Card s={sr} /></div></Fit>
+              <Fit><div className="st-card" ref={(el) => { cardRefs.current[i] = el; }}><Card s={sr} /><a className="st-sponsor-strip" href={TRENDING_DEV_TOOLS_UTM('wrapped_card')} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.stopPropagation(); window.minilytics?.('goal', 'sponsor_strip_click', { style: STYLES[style] }); }}><span className="st-sp-badge">SPONSOR</span><span className="st-sp-text">TrendingDevTools · <b>trendingdevtools.online</b></span><span aria-hidden="true">↗</span></a></div></Fit>
             </div>
           );
         })}
@@ -438,6 +470,10 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
           </button>
         )}
       </div>
+      <button type="button" className="st-battle-cta" onClick={() => setAskFriend(true)} disabled={busy}>
+        <span>⚔️ Year-End Dev Battle (Dec 17–31)</span>
+        <b>Challenge a friend →</b>
+      </button>
       <p className="st-note" role="status">{note}</p>
 
       <div className="st-links">
@@ -447,7 +483,7 @@ export default function ShareStudio({ s, onBack, onReplay, onClose }) {
         <a href="/leaderboard">🏆 {rank ? `#${rank} on the leaderboard` : 'Leaderboard'}</a>
       </div>
 
-      {sheet && <ShareSheet s={sr} url={shareUrl()} onClose={() => setSheet(false)} onMore={nativeShare} onStory={shareStory} onVideo={canVideo ? openVideo : undefined} flash={flash} />}
+      {sheet && <ShareSheet s={sr} url={shareUrl()} onClose={() => setSheet(false)} onMore={nativeShare} onStory={shareStory} onVideo={canVideo ? openVideo : undefined} onBattle={() => setAskFriend(true)} flash={flash} />}
 
       {portal && createPortal(
         <div className="st-arrows">
