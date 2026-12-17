@@ -171,3 +171,42 @@ Inspired by [gabriel-pineda/git-wrapped-api](https://github.com/gabriel-pineda/g
 ## License
 
 [MIT](LICENSE) © 2026 Aby Varghese
+
+<!-- openbot-details -->
+## Detailed overview
+
+- **Main language:** JavaScript
+- **Key dependencies:** @use-gesture/react, html-to-image, ioredis, mp4-muxer, next, postgres, react, react-dom
+- **Last updated:** 2026-12-13
+- **License:** MIT License
+
+### Project structure
+
+- `.dockerignore`
+- `.env.example`
+- `.github/`
+- `.gitignore`
+- `AGENTS.md`
+- `CONTRIBUTING.md`
+- `Dockerfile`
+- `LICENSE`
+- `SECURITY.md`
+- `app/`
+- `components/`
+- `deploy/`
+- `docs/`
+- `hooks/`
+- `jsconfig.json`
+- `lib/`
+- `next.config.mjs`
+- `package-lock.json`
+- `package.json`
+- `public/`
+- `utils/`
+
+### Getting started
+
+```bash
+npm install
+npm start
+```
