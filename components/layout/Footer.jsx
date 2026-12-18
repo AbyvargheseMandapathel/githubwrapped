@@ -83,6 +83,9 @@ export default async function Footer() {
                 <a href="https://postyourbuildideas.com" target="_blank" rel="noopener noreferrer" title="Post Your Build Ideas">
                   <span style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 14px',border:'1px solid rgba(255,255,255,0.16)',borderRadius:10,fontWeight:700,fontSize:13,color:'inherit',whiteSpace:'nowrap'}}>Post Your Build Ideas</span>
                 </a>
+                <a href="https://twelve.tools" target="_blank" rel="noopener noreferrer" title="Twelve Tools">
+                  <span style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 14px',border:'1px solid rgba(255,255,255,0.16)',borderRadius:10,fontWeight:700,fontSize:13,color:'inherit',whiteSpace:'nowrap'}}>Twelve Tools</span>
+                </a>
               </div>
             </div>
           </div>
