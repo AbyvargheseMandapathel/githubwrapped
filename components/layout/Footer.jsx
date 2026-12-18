@@ -1,4 +1,4 @@
-import { liveSponsors } from '@/lib/slots';
+﻿import { liveSponsors } from '@/lib/slots';
 
 const REPO = 'https://github.com/AbyvargheseMandapathel/githubwrapped';
 const YEAR = new Date().getFullYear();
@@ -68,6 +68,25 @@ export default async function Footer() {
           <a className="fx-band-cta" href="/sponsor" data-ml-goal="sponsor_cta">Become a sponsor →</a>
         </div>
 
+        <div className="fx-band" aria-label="Featured on">
+          <span className="fx-band-label">Featured on</span>
+          <div className="fx-band-view">
+            <div className="fx-band-track">
+              <div className="fx-band-set">
+                <a href="https://productsfarm.com" target="_blank" rel="noopener noreferrer" title="ProductsFarm">
+                  <span style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 14px',border:'1px solid rgba(255,255,255,0.16)',borderRadius:10,fontWeight:700,fontSize:13,color:'inherit',whiteSpace:'nowrap'}}>ProductsFarm</span>
+                </a>
+                <a href="https://fazier.online" target="_blank" rel="noopener noreferrer" title="Fazier">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="https://fazier.online/badge.svg" alt="Featured on Fazier" width="170" height="45" loading="lazy" style={{display:'block'}} />
+                </a>
+                <a href="https://postyourbuildideas.com" target="_blank" rel="noopener noreferrer" title="Post Your Build Ideas">
+                  <span style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 14px',border:'1px solid rgba(255,255,255,0.16)',borderRadius:10,fontWeight:700,fontSize:13,color:'inherit',whiteSpace:'nowrap'}}>Post Your Build Ideas</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="fx-bottom">
           <span>© {YEAR} YearInDiff is an unofficial project, not affiliated with or endorsed by GitHub.</span>
           <a href="#top">Back to top ↑</a>
@@ -76,3 +95,4 @@ export default async function Footer() {
     </footer>
   );
 }
+
