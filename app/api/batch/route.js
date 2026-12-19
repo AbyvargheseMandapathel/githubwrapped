@@ -21,8 +21,8 @@ export async function GET(req) {
     const bad = names.find((u) => !validLogin(u));
     if (bad) throw new StatsError(`Invalid username: ${bad}`, 400);
 
-    // Featured profiles: fresh for a day, and an older saved copy is served instantly while it refreshes.
-    const results = await cachedStatsMany(names, year, { freshMs: 24 * 60 * 60 * 1000, swr: true });
+    // Featured profiles: fresh per year (15 min for the current one), and an older saved copy is served instantly while it refreshes.
+    const results = await cachedStatsMany(names, year, { swr: true });
     const body = {};
     names.forEach((u, i) => {
       const r = results[i];

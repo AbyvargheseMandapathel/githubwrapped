@@ -15,7 +15,7 @@ export async function GET(req) {
     return new Response(renderCard(stats, rank, theme), {
       headers: {
         'Content-Type': 'image/svg+xml',
-        ...cacheHeaders(),
+        ...cacheHeaders(year),
       },
     });
   } catch (err) {

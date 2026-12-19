@@ -1,0 +1,18 @@
+name: Daily refresh
+on:
+  schedule:
+    - cron: '30 3 * * *' # every day at 03:30 UTC
+  workflow_dispatch:
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Rescore everyone on the wall
+        env:
+          REVIEW_SECRET: ${{ secrets.REVIEW_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 840 \
+            -X POST -H "Authorization: Bearer $REVIEW_SECRET" \
+            https://gitwrapped.site/api/leaderboard/backfill
