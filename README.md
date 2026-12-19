@@ -86,7 +86,7 @@ Cloudflare → Next.js (Docker) ─┬─ Redis     stats cache, developer wall,
                                └─ GitHub GraphQL API (one query per user per year)
 ```
 
-- **One GitHub call per user.** Results are cached in memory and in Redis: 24 hours for every year. When many people request the same user at once, the server makes a single GitHub call. If GitHub fails, the server returns a copy up to 7 days old.
+- **One GitHub call per user.** Results are cached in memory and in Redis: 15 minutes for the current year, 24 hours for past years. When many people request the same user at once, the server makes a single GitHub call. If GitHub fails, the server returns a copy up to 7 days old.
 - **Money lives in Postgres.** Slot changes run in a transaction with a row lock, so two buyers can never get the same slide. Webhooks are idempotent: a repeated delivery is skipped. Every payment, approval and refund is added to `payment_ledger`.
 - **Tables are created automatically** on first use. There is no migration step.
 - **Security.** Strict security headers and a CSP, signed admin links, verified webhook signatures, and per-IP rate limits. Secrets are only read on the server.
